@@ -1,6 +1,6 @@
 /* Mon programme de hifz — Apprendre, Réviser, Lecture, Calendrier, Réglages */
 const $ = id => document.getElementById(id);
-const DEF = { mode: 'duree', months: 24, lines: 8, start: todayStr(), days: [1, 2, 3, 4, 5, 6], direction: 'nas', known: [], cycle: 10 };
+const DEF = { mode: 'duree', months: 24, lines: 8, start: todayStr(), days: [1, 2, 3, 4, 5, 6], direction: 'nas', known: [], knownSurahs: [], cycle: 10 };
 let cfg = JSON.parse(localStorage.getItem('cfg') || 'null');
 let records = JSON.parse(localStorage.getItem('records') || '{}');
 // Lecture : pages lues de la khatma en cours, journal par jour, khatmas finies
@@ -333,6 +333,17 @@ function renderSettings() {
     const v = +b.dataset.v; draft.known = draft.known.includes(v) ? draft.known.filter(x => x !== v) : [...draft.known, v];
     renderSettingsUI();
   });
+  draft.knownSurahs = draft.knownSurahs || [];
+  $('known-surahs').innerHTML = MUSHAF.surahs.map((x, i) => `<button data-v="${i}" data-q="${i + 1} ${x[0].toLowerCase()} ${x[1]}"><span class="sn">${i + 1}</span><span class="se">${esc(x[0])}</span><span class="sa">${x[1]}</span></button>`).join('');
+  $('known-surahs').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const v = +b.dataset.v; draft.knownSurahs = draft.knownSurahs.includes(v) ? draft.knownSurahs.filter(x => x !== v) : [...draft.knownSurahs, v];
+    renderSettingsUI();
+  });
+  $('surah-search').value = '';
+  $('surah-search').oninput = () => {
+    const q = $('surah-search').value.trim().toLowerCase().replace(/[-' ]/g, '');
+    $('known-surahs').querySelectorAll('button').forEach(b => b.classList.toggle('hidden', !!q && !b.dataset.q.replace(/[-' ]/g, '').includes(q)));
+  };
   renderSettingsUI();
 }
 function renderSettingsUI() {
@@ -341,9 +352,12 @@ function renderSettingsUI() {
   $('lbl-lines').classList.toggle('hidden', draft.mode !== 'rythme');
   $('days').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft.days.includes(+b.dataset.v)));
   $('known').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft.known.includes(+b.dataset.v)));
+  $('known-surahs').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft.knownSurahs.includes(+b.dataset.v)));
+  $('ks-count').textContent = draft.knownSurahs.length ? `(${draft.knownSurahs.length} choisie${draft.knownSurahs.length > 1 ? 's' : ''})` : '';
   summary();
 }
-const sameBase = (a, b) => a.direction === b.direction && JSON.stringify([...a.known].sort()) === JSON.stringify([...b.known].sort()) && a.start === b.start;
+const sortKey = x => JSON.stringify([...(x || [])].sort((a, b) => a - b));
+const sameBase = (a, b) => a.direction === b.direction && sortKey(a.known) === sortKey(b.known) && sortKey(a.knownSurahs) === sortKey(b.knownSurahs) && a.start === b.start;
 function finalize(c) {
   c.goal = addDays(c.start, Math.round(c.months * 30.44));
   const o = learnOrder(c), keep = cfg && sameBase(c, cfg) ? records : {};
@@ -358,7 +372,7 @@ function summary() {
   const perWeek = c.days.length, pg = (c.L / 15).toFixed(1).replace('.', ',').replace(',0', '');
   let h = `<h3>Ton programme</h3>
     <p><b>${c.L} lignes par jour</b> (≈ ${pg} page), ${perWeek} jour${perWeek > 1 ? 's' : ''} sur 7.</p>
-    <p class="muted small">${o.seq.length} pages à apprendre${c.known.length ? ` (tu connais déjà ${c.known.length} juz)` : ''}.</p>`;
+    <p class="muted small">${o.seq.length} pages à apprendre${o.known.length ? ` · tu connais déjà ${plural(o.known.length, 'page')}, elles vont dans ta révision ancienne dès le 1er jour` : ''}.</p>`;
   if (S.end) {
     const months = Math.round(diffDays(c.start, S.end) / 30.44);
     h += `<p>Fin de l'apprentissage : <b>${S.learnEnd ? fmtLong(S.learnEnd) : '—'}</b>,<br>puis 30 jours de révision complète (1 juz par jour).</p>

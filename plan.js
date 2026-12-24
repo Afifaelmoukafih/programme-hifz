@@ -45,6 +45,13 @@ function pagesText(pages) {
 // "fatiha" : de la page 1 à la page 604
 function learnOrder(cfg) {
   const known = new Set(); (cfg.known || []).forEach(j => juzPages(j).forEach(p => known.add(p)));
+  // sourates connues : une page compte comme sue si la plupart de ses versets sont dans des sourates sues
+  const ks = new Set(cfg.knownSurahs || []);
+  if (ks.size) for (let p = 1; p <= TOTAL_PAGES; p++) {
+    const a = MUSHAF.pageStart[p - 1], b = p < TOTAL_PAGES ? MUSHAF.pageStart[p] - 1 : 6236;
+    let k = 0; for (let g = a; g <= b; g++) if (ks.has(surahOfGlobal(g))) k++;
+    if (k * 2 >= b - a + 1) known.add(p);
+  }
   let seq = [];
   if (cfg.direction === 'fatiha') for (let p = 1; p <= TOTAL_PAGES; p++) seq.push(p);
   else for (let j = 30; j >= 1; j--) { const ps = juzPages(j); seq.push(...(j === 30 ? ps.reverse() : ps)); }
