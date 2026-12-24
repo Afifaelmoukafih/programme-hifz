@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mon programme de hifz</title>
+<meta name="theme-color" content="#1f5f4a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Programme hifz">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Mon programme de hifz</h1>
+  <span id="streak" class="streak"></span>
+</header>
+
+<!-- ===== AUJOURD'HUI ===== -->
+<main id="tab-today" class="tab">
+  <section class="card hero">
+    <div class="hero-row">
+      <div>
+        <p class="muted" id="today-date"></p>
+        <h2 id="today-title">Aujourd'hui</h2>
+      </div>
+      <div class="ring" id="ring"></div>
+    </div>
+    <div id="tasks"></div>
+    <div id="today-msg"></div>
+  </section>
+
+  <section class="card">
+    <h3>Ma progression</h3>
+    <div class="bar"><div class="bar-in" id="bar"></div></div>
+    <p class="bar-txt"><b id="pages-done">0</b> <span id="pages-word">page</span> sur 604 · <b id="pct">0 %</b></p>
+    <div class="frise" id="frise"></div>
+    <p class="frise-legend"><span><i class="fl-done"></i>appris</span><span><i class="fl-part"></i>en cours</span><span><i class="fl-todo"></i>à apprendre</span></p>
+    <div class="stats" id="stats"></div>
+  </section>
+</main>
+
+<!-- ===== CALENDRIER ===== -->
+<main id="tab-cal" class="tab">
+  <section class="card">
+    <div class="cal-head">
+      <button class="icon-btn" id="cal-prev" aria-label="Mois précédent"><i data-lucide="chevron-left"></i></button>
+      <h3 id="cal-title"></h3>
+      <button class="icon-btn" id="cal-next" aria-label="Mois suivant"><i data-lucide="chevron-right"></i></button>
+    </div>
+    <div class="cal-grid cal-wd"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+    <div class="cal-grid" id="cal"></div>
+    <p class="frise-legend"><span><i class="c-done"></i>fait</span><span><i class="c-part"></i>à moitié</span><span><i class="c-miss"></i>pas fait</span><span><i class="c-learn"></i>apprendre</span><span><i class="c-rev"></i>révision</span></p>
+  </section>
+  <section class="card" id="cal-detail"></section>
+</main>
+
+<!-- ===== RÉGLAGES ===== -->
+<main id="tab-set" class="tab">
+  <section class="card welcome hidden" id="welcome">
+    <h2>Bienvenue !</h2>
+    <p>Choisis ton objectif ci-dessous. Le site te prépare un programme pour chaque jour : ce que tu apprends et ce que tu révises. Tu n'as plus qu'à cocher.</p>
+  </section>
+  <section class="card">
+    <h3>Mon objectif</h3>
+    <div class="seg" id="mode">
+      <button data-v="duree" class="on">Je choisis la durée</button>
+      <button data-v="rythme">Je choisis la quantité</button>
+    </div>
+    <label id="lbl-goal">Finir tout le Coran en
+      <select id="goal-months">
+        <option value="12">1 an</option><option value="18">1 an et demi</option><option value="24" selected>2 ans</option>
+        <option value="30">2 ans et demi</option><option value="36">3 ans</option><option value="48">4 ans</option><option value="60">5 ans</option>
+      </select>
+    </label>
+    <label id="lbl-lines" class="hidden">J'apprends chaque jour
+      <select id="lines">
+        <option value="3">3 lignes</option><option value="5">5 lignes (1/3 de page)</option><option value="8" selected>8 lignes (1/2 page)</option>
+        <option value="10">10 lignes (2/3 de page)</option><option value="15">15 lignes (1 page)</option><option value="20">20 lignes</option><option value="30">30 lignes (2 pages)</option>
+      </select>
+    </label>
+    <label>Je commence le <input type="date" id="start"></label>
+  </section>
+
+  <section class="card">
+    <h3>Les jours où j'apprends du nouveau</h3>
+    <p class="muted small">Les autres jours, je fais seulement mes révisions.</p>
+    <div class="days" id="days"></div>
+  </section>
+
+  <section class="card">
+    <h3>Par où je commence</h3>
+    <div class="seg col" id="direction">
+      <button data-v="nas" class="on">Juz 30 d'abord (An-Nas → An-Naba), puis Juz 29, 28… jusqu'à Al-Baqara</button>
+      <button data-v="fatiha">Dans l'ordre du mushaf : Al-Fatiha → An-Nas</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Ce que je connais déjà</h3>
+    <p class="muted small">Touche les juz que tu sais déjà par cœur. Ils iront directement dans tes révisions.</p>
+    <div class="juz-pick" id="known"></div>
+  </section>
+
+  <section class="card">
+    <h3>Révision ancienne</h3>
+    <label>Je revois tout ce que je sais en
+      <select id="cycle"><option value="7">7 jours</option><option value="10" selected>10 jours</option><option value="15">15 jours</option><option value="30">30 jours</option></select>
+    </label>
+    <p class="muted small">Jamais plus de 20 pages (1 juz) par jour.</p>
+  </section>
+
+  <section class="card summary" id="summary"></section>
+  <button class="big" id="save">Enregistrer mon programme</button>
+
+  <section class="card">
+    <h3>Sauvegarde</h3>
+    <p class="muted small">Ta progression est gardée dans ton téléphone. Fais une sauvegarde de temps en temps pour ne rien perdre.</p>
+    <div class="btns">
+      <button id="export"><i data-lucide="download"></i> Sauvegarder</button>
+      <label class="file-btn"><i data-lucide="upload"></i> Restaurer<input type="file" id="import" accept=".json" hidden></label>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom">
+  <button class="tabbtn" data-tab="today"><i data-lucide="circle-check-big"></i><span>Aujourd'hui</span></button>
+  <button class="tabbtn" data-tab="cal"><i data-lucide="calendar-days"></i><span>Calendrier</span></button>
+  <button class="tabbtn" data-tab="set"><i data-lucide="settings"></i><span>Réglages</span></button>
+</nav>
+
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="data.js"></script>
+<script src="plan.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
