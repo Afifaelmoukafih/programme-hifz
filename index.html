@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="top">
@@ -26,6 +26,7 @@
 
 <!-- ===== APPRENDRE ===== -->
 <main id="tab-learn" class="tab">
+  <div id="class-card"></div>
   <section class="card need-cfg hidden"><h3>Crée ton programme</h3><p>Choisis ton objectif (par exemple : tout le Coran en 2 ans) et le site te prépare chaque jour ce que tu apprends et ce que tu révises.</p><button class="big go-set">Créer mon programme</button></section>
   <div class="has-cfg">
     <section class="card hero">
@@ -66,6 +67,7 @@
   <div class="has-cfg">
     <section class="card hero">
       <div class="hero-row"><div><p class="muted cap" id="rev-date"></p><h2>Réviser aujourd'hui</h2></div><div class="ring" id="rev-ring"></div></div>
+      <div id="rev-class"></div>
       <div id="rev-tasks"></div>
       <div id="rev-msg"></div>
     </section>
@@ -134,7 +136,7 @@
     </div>
     <div class="cal-grid cal-wd"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
     <div class="cal-grid" id="cal"></div>
-    <p class="frise-legend"><span><i class="c-done"></i>hifz fait</span><span><i class="c-part"></i>à moitié</span><span><i class="c-miss"></i>pas fait</span><span><i class="c-learn"></i>apprendre</span><span><i class="c-rev"></i>révision</span><span><i class="c-read"></i>lecture</span></p>
+    <p class="frise-legend"><span><i class="c-done"></i>hifz fait</span><span><i class="c-part"></i>à moitié</span><span><i class="c-miss"></i>pas fait</span><span><i class="c-learn"></i>apprendre</span><span><i class="c-rev"></i>révision</span><span><i class="c-read"></i>lecture</span><span><i class="c-cls"></i>cours</span></p>
   </section>
   <section class="card" id="cal-detail"></section>
 </main>
@@ -195,6 +197,8 @@
     <p class="lead mt">Les jours où j'apprends du nouveau :</p>
     <div class="days" id="days"></div>
     <p class="hint">Les autres jours : révisions seulement.</p>
+    <p class="lead mt">Mon cours à la mosquée (récitation à la prof) :</p>
+    <div class="days days8" id="class-day"></div>
     <div class="result" id="result"></div>
   </section>
 
@@ -232,8 +236,8 @@
 </nav>
 
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-<script src="data.js"></script>
-<script src="plan.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=6"></script>
+<script src="plan.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

@@ -10,15 +10,16 @@ const MES_PASSAGES = [
   { s: 58, a1: 1, a2: 3, t: 'recent' },    // Al-Hashr 1-3
   ...[...Array(55)].map((_, i) => ({ s: 59 + i, a1: 1, a2: 0, t: 'old' })), // Al-Mumtahana → An-Nas
 ];
-const DEF = { mode: 'rythme', months: 24, lines: 8, start: todayStr(), days: [1, 2, 3, 4, 5, 6], direction: 'fatiha', startAt: { s: 1, a: 70 }, known: [], passages: MES_PASSAGES.map(x => ({ ...x, a2: x.a2 || ayahCount(x.s) })), cycle: 10 };
+const DEF = { mode: 'rythme', months: 24, lines: 8, start: todayStr(), days: [1, 2, 3, 4, 5, 6], direction: 'fatiha', classDay: 2, startAt: { s: 1, a: 70 }, known: [], passages: MES_PASSAGES.map(x => ({ ...x, a2: x.a2 || ayahCount(x.s) })), cycle: 10 };
 let records = JSON.parse(localStorage.getItem('records') || '{}');
 // ancienne version sans versets : on repart des réglages préremplis (ou on ajoute les passages si des jours sont déjà cochés)
 if (cfg && !cfg.startAt) { if (!Object.keys(records).length) cfg = null; else cfg.startAt = { s: 1, a: 1 }; }
 if (cfg && !cfg.passages) { if (Object.keys(records).length) cfg.passages = DEF.passages; else cfg = null; }
 // Lecture : pages lues de la khatma en cours, journal par jour, khatmas finies
+let classes = JSON.parse(localStorage.getItem('classes') || '{}'); // jours de cours où j'ai récité à la prof
 let reading = JSON.parse(localStorage.getItem('reading') || 'null') || { perDay: 20, read: [], log: {}, khatms: [], started: todayStr(), day: null };
 let simCache = null, calMonth = null, selDate = null;
-const saveAll = () => { if (cfg) localStorage.setItem('cfg', JSON.stringify(cfg)); localStorage.setItem('records', JSON.stringify(records)); localStorage.setItem('reading', JSON.stringify(reading)); simCache = null; };
+const saveAll = () => { localStorage.setItem('classes', JSON.stringify(classes)); if (cfg) localStorage.setItem('cfg', JSON.stringify(cfg)); localStorage.setItem('records', JSON.stringify(records)); localStorage.setItem('reading', JSON.stringify(reading)); simCache = null; };
 const fmt = (s, o = { weekday: 'long', day: 'numeric', month: 'long' }) => parse(s).toLocaleDateString('fr-FR', o);
 const fmtLong = s => fmt(s, { day: 'numeric', month: 'long', year: 'numeric' });
 const fmtShort = s => fmt(s, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -86,6 +87,45 @@ function bindChecks(box, tasks, after) {
 }
 const notStarted = () => todayStr() < cfg.start;
 
+/* ---------- COURS À LA MOSQUÉE ---------- */
+const isClassDay = d => cfg && cfg.classDay != null && cfg.classDay !== -1 && weekday(d) === cfg.classDay;
+function dayTasksOf(d) { return records[d] ? { tasks: records[d].tasks, done: records[d].done } : (d >= todayStr() && sim().days[d] ? { tasks: sim().days[d], done: { n: 1, s: 1, m: 1 } } : null); }
+// ce que j'ai appris et révisé depuis le dernier cours (les 6 jours d'avant)
+function classContent(d) {
+  const parts = [], rev = new Set();
+  for (let k = 6; k >= 1; k--) {
+    const x = dayTasksOf(addDays(d, -k)); if (!x) continue;
+    if (x.tasks.n && x.done.n) parts.push(...x.tasks.n.parts);
+    ['s', 'm'].forEach(t => { if (x.tasks[t] && x.done[t]) x.tasks[t].pages.forEach(p => rev.add(p)); });
+  }
+  return { parts, rev: [...rev].sort((a, b) => a - b) };
+}
+function learnedText(parts) {
+  const a = parts[0], b = parts[parts.length - 1];
+  const from = a.l1 === 1 ? `page ${a.p}` : `page ${a.p}, ligne ${a.l1}`, to = b.l2 === b.L ? `fin de la page ${b.p}` : `page ${b.p}, ligne ${b.l2}`;
+  return `De la ${from} à la ${to}<small>${esc(surahLabel([...new Set(parts.map(x => x.p))]))}</small>`;
+}
+function classHtml(d, editable) {
+  const c = classContent(d), done = classes[d];
+  let body = c.parts.length ? `<p class="cls-what"><b>Ce que tu as appris cette semaine</b><br>${learnedText(c.parts)}</p>`
+    : '<p class="cls-what">Pas encore de nouveau cette semaine : récite à ta prof ce que tu as révisé.</p>';
+  if (c.rev.length) body += `<p class="cls-rev">Si elle te demande plus : ce que tu as révisé (${pagesText(c.rev).replace(/^P/, 'p')}).</p>`;
+  return `<section class="card cls ${done ? 'ok' : ''}">
+    <div class="cls-head"><span class="t-ic"><i data-lucide="landmark"></i></span><div><b>Cours à la mosquée</b><em>À réciter à ta prof aujourd'hui</em></div>
+    ${editable ? `<button class="check" id="cls-check" aria-label="Cocher"><i data-lucide="${done ? 'check' : 'circle'}"></i></button>` : (done ? '<span class="check static"><i data-lucide="check"></i></span>' : '')}</div>
+    ${body}
+    ${editable && done ? '<p class="bravo">MachaAllah ! Note les remarques de ta prof et retravaille-les cette semaine.</p>' : ''}
+  </section>`;
+}
+function renderClass() {
+  const d = todayStr();
+  $('class-card').innerHTML = isClassDay(d) && d >= cfg.start ? classHtml(d, true) : '';
+  const b = $('cls-check'); if (b) b.onclick = () => { if (classes[d]) delete classes[d]; else classes[d] = true; saveAll(); renderClass(); lucide.createIcons(); };
+  // la veille : préparer la récitation
+  const tom = addDays(d, 1);
+  $('rev-class').innerHTML = isClassDay(tom) && tom > cfg.start ? `<p class="cls-tip"><i data-lucide="landmark"></i><span><b>Demain, cours à la mosquée.</b> Récite une fois en entier ce que tu as appris cette semaine, comme devant ta prof.</span></p>` : '';
+}
+
 /* ---------- APPRENDRE ---------- */
 function renderLearn() {
   const d = todayStr(); $('learn-date').textContent = fmt(d);
@@ -105,7 +145,7 @@ function renderLearn() {
       $('learn-msg').innerHTML = '';
     }
   }
-  renderProgress(); renderNextLearn();
+  renderClass(); renderProgress(); renderNextLearn();
 }
 function renderProgress() {
   const o = ord(), st = stateFrom(records, addDays(todayStr(), 1));
@@ -171,7 +211,7 @@ function renderRev() {
     $('rev-ring').innerHTML = keys.length ? ring(nb / keys.length, `${nb}/${keys.length}`, '#b8892d') : '';
     $('rev-msg').innerHTML = keys.length && nb === keys.length ? '<p class="bravo">MachaAllah, tes révisions sont faites !</p>' : '';
   }
-  renderCycle(); renderFresh();
+  renderClass(); renderCycle(); renderFresh();
 }
 function renderCycle() {
   const o = ord(), st = stateFrom(records, addDays(todayStr(), 1));
@@ -300,7 +340,7 @@ function renderCal() {
     const d = ymd(new Date(first.getFullYear(), first.getMonth(), k, 12)), info = dayInfo(d);
     const type = info && info.tasks ? (info.tasks.n ? 'learn' : 'rev') : '';
     const rd = reading.log[d] && reading.log[d].length;
-    h += `<button class="cd ${info ? info.cls : (d === todayStr() ? 'today' : 'off')} ${d === selDate ? 'sel' : ''}" data-d="${d}">${k}<span class="dots">${type ? `<i class="dot ${type}"></i>` : ''}${rd ? '<i class="dot read"></i>' : ''}</span></button>`;
+    h += `<button class="cd ${info ? info.cls : (d === todayStr() ? 'today' : 'off')} ${d === selDate ? 'sel' : ''}" data-d="${d}">${k}<span class="dots">${type ? `<i class="dot ${type}"></i>` : ''}${rd ? '<i class="dot read"></i>' : ''}${isClassDay(d) && cfg && d >= cfg.start ? '<i class="dot cls"></i>' : ''}</span></button>`;
   }
   $('cal').innerHTML = h;
   $('cal').querySelectorAll('.cd').forEach(b => b.onclick = () => { selDate = b.dataset.d; renderCal(); });
@@ -315,6 +355,7 @@ function renderDetail(d) {
     else if (info.cls === 'miss') h += '<p class="muted">Hifz pas fait. Pas de souci : le programme a continué le jour suivant.</p>';
     else { if (d > todayStr()) h += '<p class="muted small">Prévu, si tu suis le programme chaque jour.</p>'; h += tasksHtml(info.tasks, info.done, false); }
   }
+  if (isClassDay(d) && d >= cfg.start) h += classHtml(d, false).replace("À réciter à ta prof aujourd'hui", d < todayStr() ? (classes[d] ? 'Récité à ta prof' : 'Pas coché') : 'À réciter à ta prof');
   const rd = reading.log[d];
   if (rd && rd.length) h += `<div class="task k-r ok"><span class="t-ic"><i data-lucide="book-open-text"></i></span><div class="t-body"><b>Lecture</b><p>${pagesText(rd)}<small>${plural(rd.length, 'page')} lue${rd.length > 1 ? 's' : ''}</small></p></div></div>`;
   box.innerHTML = h;
@@ -382,6 +423,10 @@ function renderSettings() {
     if (!draft.days.length) draft.days = [v];
     renderRythme();
   });
+  if (draft.classDay === undefined) draft.classDay = 2;
+  const CD = [[-1, 'Aucun'], [1, 'L'], [2, 'M'], [3, 'M'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']];
+  $('class-day').innerHTML = CD.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('');
+  $('class-day').querySelectorAll('button').forEach(b => b.onclick = () => { draft.classDay = +b.dataset.v; renderRythme(); });
   $('st-prev').onclick = () => { if (step > 1) { step--; renderStep(); } else if (cfg) show('learn'); };
   $('st-next').onclick = () => { if (step < 4) { step++; renderStep(); } else saveSettings(); };
   renderPassages(); renderRythme(); renderStep();
@@ -424,6 +469,7 @@ function renderRythme() {
   $('lines').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === draft.lines));
   $('goal-months').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === draft.months));
   $('days').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft.days.includes(+b.dataset.v)));
+  $('class-day').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === draft.classDay));
   const c = JSON.parse(JSON.stringify(draft)), keep = finalize(c), S = simulate(c, keep, c.L), o = learnOrder(c);
   let h = '';
   if (draft.mode === 'duree') h += `<p>Il te faut <b>${c.L} lignes par jour</b> (≈ ${(c.L / 15).toFixed(1).replace('.', ',').replace(',0', '')} page).</p>`;

@@ -232,3 +232,19 @@ h4.sub{margin:16px 0 4px;color:var(--green);font-size:15px}
 #start-surah{margin-top:0}
 .legend2 em{font-style:normal}
 .step label input[type=number]{width:100%;font:inherit;padding:11px;border:1px solid #ddd5c4;border-radius:10px;background:#fff;margin-top:4px}
+.days8{grid-template-columns:1.6fr repeat(7,1fr)}
+.days8 button{font-size:13px}
+.card.cls{--c:#2c5d8f;border:2px solid var(--c);background:#f3f7fb}
+.card.cls.ok{background:#eaf4ee;--c:var(--green)}
+.cls-head{display:flex;align-items:center;gap:12px}
+.cls-head>div{flex:1}
+.cls-head b{color:var(--c);font-size:16px}
+.cls-head em{display:block;font-style:normal;font-size:13px;color:var(--muted)}
+.cls-what{margin:12px 0 4px!important;font-size:15px;line-height:1.45}
+.cls-what small{display:block;color:var(--muted);font-size:13px}
+.cls-rev{font-size:13px;color:var(--muted)}
+.cls-tip{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#f3f7fb;border:1px solid #cfdcea;font-size:14px;line-height:1.4;margin:10px 0 0!important}
+.cls-tip svg{width:20px;height:20px;color:#2c5d8f;flex:none}
+.dot.cls{background:#2c5d8f}
+.c-cls{background:#2c5d8f;border-radius:50%!important}
+#cal-detail .card.cls{margin:10px 0 0;box-shadow:none}
