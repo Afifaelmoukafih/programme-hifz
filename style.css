@@ -165,3 +165,19 @@ select,input[type=date]{width:100%;font:inherit;padding:11px;border:1px solid #d
 .surah-pick .sa{font-family:Amiri,serif;font-size:18px}
 .surah-pick button.on{background:var(--green);border-color:var(--green);color:#fff}
 .surah-pick button.on .sn{color:#cfe5da}
+h4.sub{margin:16px 0 4px;color:var(--green);font-size:15px}
+.pass{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;background:#fff;border:1px solid var(--line);border-left:5px solid var(--c-m);margin-top:6px}
+.pass.recent{border-left-color:var(--c-s)}
+.pass>div{flex:1;min-width:0}
+.pass .ar{font-family:Amiri,serif;font-size:16px}
+.pass small{display:block;color:var(--muted);font-size:12px}
+.p-sw{border:0;background:var(--beige);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--green);font-weight:600}
+.p-del{border:0;background:none;color:var(--muted);width:30px;height:30px;display:grid;place-items:center}
+.p-del svg{width:18px;height:18px}
+.add-p{margin-top:12px;padding:12px;border-radius:12px;background:var(--beige);display:flex;flex-direction:column;gap:8px}
+.add-p select{margin:0}
+.p-row{display:flex;gap:8px}
+.p-row label{flex:1;margin:0}
+.p-row input{width:100%;font:inherit;padding:10px;border:1px solid #ddd5c4;border-radius:10px;margin-top:4px}
+.add-p .seg{background:#fff}
+.add-p .seg button.on{background:var(--green);color:#fff}

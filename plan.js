@@ -43,20 +43,30 @@ function pagesText(pages) {
 /* ---------- Ordre d'apprentissage ---------- */
 // "nas" : Juz 30 en commençant par les petites sourates (An-Nas), puis Juz 29, 28… jusqu'à Al-Baqara
 // "fatiha" : de la page 1 à la page 604
+const ayahCount = s => (s < 113 ? MUSHAF.surahStart[s + 1] : 6236) - MUSHAF.surahStart[s];
+const CONSOL_DAYS = 30; // les passages « à renforcer » restent 30 jours en révision récente
+// passages connus : [{s: sourate (0-113), a1, a2, t: 'old' | 'recent'}]
 function learnOrder(cfg) {
-  const known = new Set(); (cfg.known || []).forEach(j => juzPages(j).forEach(p => known.add(p)));
-  // sourates connues : une page compte comme sue si la plupart de ses versets sont dans des sourates sues
-  const ks = new Set(cfg.knownSurahs || []);
-  if (ks.size) for (let p = 1; p <= TOTAL_PAGES; p++) {
-    const a = MUSHAF.pageStart[p - 1], b = p < TOTAL_PAGES ? MUSHAF.pageStart[p] - 1 : 6236;
-    let k = 0; for (let g = a; g <= b; g++) if (ks.has(surahOfGlobal(g))) k++;
-    if (k * 2 >= b - a + 1) known.add(p);
+  const st = {}; // verset global -> 'old' | 'recent'
+  (cfg.known || []).forEach(j => juzPages(j).forEach(p => { const [a, b] = pageRange(p); for (let g = a; g <= b; g++) st[g] = 'old'; }));
+  (cfg.passages || []).forEach(x => { for (let v = x.a1; v <= x.a2; v++) { const g = MUSHAF.surahStart[x.s] + v; if (st[g] !== 'old' || x.t === 'old') st[g] = x.t; } });
+  const known = [], consol = [];
+  for (let p = 1; p <= TOTAL_PAGES; p++) {
+    // une page est sue quand TOUS ses versets sont sus (sinon il reste quelque chose à apprendre dessus)
+    const [a, b] = pageRange(p); let o = 0, r = 0;
+    for (let g = a; g <= b; g++) { if (st[g] === 'old') o++; else if (st[g] === 'recent') r++; }
+    if (o + r === b - a + 1) (r > o ? consol : known).push(p);
   }
+  const ks = new Set([...known, ...consol]);
   let seq = [];
   if (cfg.direction === 'fatiha') for (let p = 1; p <= TOTAL_PAGES; p++) seq.push(p);
   else for (let j = 30; j >= 1; j--) { const ps = juzPages(j); seq.push(...(j === 30 ? ps.reverse() : ps)); }
-  return { seq: seq.filter(p => !known.has(p)), known: [...known] };
+  return { seq: seq.filter(p => !ks.has(p)), known, consol };
 }
+function pageRange(p) { return [MUSHAF.pageStart[p - 1], p < TOTAL_PAGES ? MUSHAF.pageStart[p] - 1 : 6236]; }
+const consolActive = (cfg, date) => diffDays(cfg.start, date) < CONSOL_DAYS;
+// pages déjà sues qui sont en révision ancienne ce jour-là
+function oldKnown(ord, cfg, date) { return consolActive(cfg, date) ? ord.known : [...ord.known, ...ord.consol]; }
 function totalLines(seq) { return seq.reduce((a, p) => a + linesOf(p), 0); }
 
 /* ---------- Combien de lignes par jour pour finir à temps ---------- */
@@ -90,9 +100,15 @@ function genDay(date, st, cfg, ord, L) {
     }
     // révision récente : ce qui a été appris les 7 derniers jours
     const rp = []; st.recent.forEach(r => { if (diffDays(r.date, date) <= RECENT_DAYS && diffDays(r.date, date) > 0) r.pages.forEach(p => { if (!rp.includes(p) && !(tasks.n && tasks.n.pages.includes(p))) rp.push(p); }); });
+    // passages à renforcer : chacun revient tous les 3 jours pendant 30 jours
+    if (ord.consol.length && consolActive(cfg, date)) {
+      const n = ord.consol.length, per = Math.ceil(n / 3), k0 = (diffDays(cfg.start, date) % 3) * per;
+      for (let k = k0; k < Math.min(n, k0 + per); k++) if (!rp.includes(ord.consol[k])) rp.push(ord.consol[k]);
+    }
+    rp.sort((a, b) => a - b);
     if (rp.length) tasks.s = { pages: rp };
     // révision ancienne : tout ce qui est su, en tournant
-    const pool = [...ord.known, ...fullPagesLearned(ord.seq, st.learned)].filter(p => !rp.includes(p) && !(tasks.n && tasks.n.pages.includes(p))).sort((a, b) => a - b);
+    const pool = [...oldKnown(ord, cfg, date), ...fullPagesLearned(ord.seq, st.learned)].filter(p => !rp.includes(p) && !(tasks.n && tasks.n.pages.includes(p))).sort((a, b) => a - b);
     if (pool.length) {
       const per = Math.min(20, Math.max(1, Math.ceil(pool.length / cfg.cycle)));
       const pages = []; for (let k = 0; k < per; k++) pages.push(pool[(st.mpos + k) % pool.length]);

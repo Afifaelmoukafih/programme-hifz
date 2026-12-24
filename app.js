@@ -1,8 +1,19 @@
 /* Mon programme de hifz — Apprendre, Réviser, Lecture, Calendrier, Réglages */
 const $ = id => document.getElementById(id);
-const DEF = { mode: 'duree', months: 24, lines: 8, start: todayStr(), days: [1, 2, 3, 4, 5, 6], direction: 'nas', known: [], knownSurahs: [], cycle: 10 };
 let cfg = JSON.parse(localStorage.getItem('cfg') || 'null');
+const MES_PASSAGES = [
+  { s: 0, a1: 1, a2: 7, t: 'old' },        // Al-Fatiha
+  { s: 1, a1: 1, a2: 69, t: 'recent' },    // Al-Baqara 1-69 : à renforcer
+  { s: 17, a1: 1, a2: 110, t: 'recent' },  // Al-Kahf : oublis vers la fin
+  { s: 35, a1: 1, a2: 83, t: 'old' },      // Ya-Sin
+  { s: 54, a1: 1, a2: 78, t: 'old' },      // Ar-Rahman
+  { s: 58, a1: 1, a2: 3, t: 'recent' },    // Al-Hashr 1-3
+  ...[...Array(55)].map((_, i) => ({ s: 59 + i, a1: 1, a2: 0, t: 'old' })), // Al-Mumtahana → An-Nas
+];
+const DEF = { mode: 'duree', months: 24, lines: 8, start: todayStr(), days: [1, 2, 3, 4, 5, 6], direction: 'fatiha', known: [], passages: MES_PASSAGES.map(x => ({ ...x, a2: x.a2 || ayahCount(x.s) })), cycle: 10 };
 let records = JSON.parse(localStorage.getItem('records') || '{}');
+// ancienne version sans versets : on repart des réglages préremplis (ou on ajoute les passages si des jours sont déjà cochés)
+if (cfg && !cfg.passages) { if (Object.keys(records).length) cfg.passages = DEF.passages; else cfg = null; }
 // Lecture : pages lues de la khatma en cours, journal par jour, khatmas finies
 let reading = JSON.parse(localStorage.getItem('reading') || 'null') || { perDay: 20, read: [], log: {}, khatms: [], started: todayStr(), day: null };
 let simCache = null, calMonth = null, selDate = null;
@@ -97,7 +108,7 @@ function renderLearn() {
 }
 function renderProgress() {
   const o = ord(), st = stateFrom(records, addDays(todayStr(), 1));
-  const full = new Set([...o.known, ...fullPagesLearned(o.seq, st.learned)]);
+  const full = new Set([...o.known, ...o.consol, ...fullPagesLearned(o.seq, st.learned)]);
   const partPage = {}; let acc = 0;
   for (const p of o.seq) { const L = linesOf(p); if (acc < st.learned && acc + L > st.learned) partPage[p] = (st.learned - acc) / L; acc += L; }
   const pages = full.size + Object.values(partPage).reduce((a, x) => a + x, 0);
@@ -163,7 +174,7 @@ function renderRev() {
 }
 function renderCycle() {
   const o = ord(), st = stateFrom(records, addDays(todayStr(), 1));
-  const pool = o.known.length + fullPagesLearned(o.seq, st.learned).length;
+  const pool = oldKnown(o, cfg, todayStr()).length + fullPagesLearned(o.seq, st.learned).length;
   if (!pool) { $('cycle-bar').style.width = '0%'; $('cycle-txt').textContent = 'Pas encore de pages apprises.'; return; }
   const tours = Math.floor(st.mpos / pool), inTour = st.mpos % pool;
   $('cycle-bar').style.width = Math.max(1, inTour / pool * 100) + '%';
@@ -180,7 +191,7 @@ function lastRevisions() {
 }
 function renderFresh() {
   const o = ord(), st = stateFrom(records, addDays(todayStr(), 1)), t = todayStr();
-  const known = new Set([...o.known, ...fullPagesLearned(o.seq, st.learned)]), last = lastRevisions();
+  const known = new Set([...o.known, ...o.consol, ...fullPagesLearned(o.seq, st.learned)]), last = lastRevisions();
   $('fresh').innerHTML = [...Array(30)].map((_, i) => {
     const j = i + 1, ps = juzPages(j).filter(p => known.has(p));
     if (!ps.length) return `<div class="fj none"><b>${j}</b><small>—</small></div>`;
@@ -333,16 +344,18 @@ function renderSettings() {
     const v = +b.dataset.v; draft.known = draft.known.includes(v) ? draft.known.filter(x => x !== v) : [...draft.known, v];
     renderSettingsUI();
   });
-  draft.knownSurahs = draft.knownSurahs || [];
-  $('known-surahs').innerHTML = MUSHAF.surahs.map((x, i) => `<button data-v="${i}" data-q="${i + 1} ${x[0].toLowerCase()} ${x[1]}"><span class="sn">${i + 1}</span><span class="se">${esc(x[0])}</span><span class="sa">${x[1]}</span></button>`).join('');
-  $('known-surahs').querySelectorAll('button').forEach(b => b.onclick = () => {
-    const v = +b.dataset.v; draft.knownSurahs = draft.knownSurahs.includes(v) ? draft.knownSurahs.filter(x => x !== v) : [...draft.knownSurahs, v];
+  draft.passages = draft.passages || [];
+  $('p-surah').innerHTML = MUSHAF.surahs.map((x, i) => `<option value="${i}">${i + 1}. ${esc(x[0])} · ${x[1]} (${ayahCount(i)} versets)</option>`).join('');
+  const fill = () => { const n = ayahCount(+$('p-surah').value); $('p-a1').value = 1; $('p-a2').value = n; $('p-a1').max = $('p-a2').max = n; };
+  $('p-surah').onchange = fill; fill();
+  let ptype = 'old';
+  $('p-type').querySelectorAll('button').forEach(b => b.onclick = () => { ptype = b.dataset.v; $('p-type').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('p-add').onclick = () => {
+    const s = +$('p-surah').value, n = ayahCount(s);
+    let a1 = Math.max(1, Math.min(n, +$('p-a1').value || 1)), a2 = Math.max(1, Math.min(n, +$('p-a2').value || n));
+    if (a1 > a2) [a1, a2] = [a2, a1];
+    draft.passages.push({ s, a1, a2, t: ptype }); draft.passages.sort((x, y) => x.s - y.s || x.a1 - y.a1);
     renderSettingsUI();
-  });
-  $('surah-search').value = '';
-  $('surah-search').oninput = () => {
-    const q = $('surah-search').value.trim().toLowerCase().replace(/[-' ]/g, '');
-    $('known-surahs').querySelectorAll('button').forEach(b => b.classList.toggle('hidden', !!q && !b.dataset.q.replace(/[-' ]/g, '').includes(q)));
   };
   renderSettingsUI();
 }
@@ -352,12 +365,26 @@ function renderSettingsUI() {
   $('lbl-lines').classList.toggle('hidden', draft.mode !== 'rythme');
   $('days').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft.days.includes(+b.dataset.v)));
   $('known').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft.known.includes(+b.dataset.v)));
-  $('known-surahs').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft.knownSurahs.includes(+b.dataset.v)));
-  $('ks-count').textContent = draft.knownSurahs.length ? `(${draft.knownSurahs.length} choisie${draft.knownSurahs.length > 1 ? 's' : ''})` : '';
+  // les sourates entières qui se suivent avec le même état sont regroupées sur une ligne
+  const whole = x => x.a1 === 1 && x.a2 === ayahCount(x.s), groups = [];
+  draft.passages.forEach((x, i) => {
+    const g = groups[groups.length - 1], prev = g && draft.passages[g[g.length - 1]];
+    if (g && whole(x) && whole(prev) && prev.t === x.t && x.s === prev.s + 1) g.push(i); else groups.push([i]);
+  });
+  $('passages').innerHTML = groups.length ? groups.map((g, gi) => {
+    const x = draft.passages[g[0]], y = draft.passages[g[g.length - 1]], nm = i => esc(MUSHAF.surahs[i][0]);
+    const title = g.length > 1 ? `<b>${nm(x.s)} → ${nm(y.s)}</b>` : `<b>${nm(x.s)}</b> <span class="ar">${MUSHAF.surahs[x.s][1]}</span>`;
+    const what = g.length > 1 ? `${g.length} sourates entières` : whole(x) ? 'sourate entière' : `versets ${x.a1} à ${x.a2}`;
+    return `<div class="pass ${x.t}"><div>${title}<small>${what} · ${x.t === 'old' ? 'bien sue' : 'à renforcer'}</small></div>
+      <button class="p-sw" data-g="${gi}">${x.t === 'old' ? 'À renforcer ?' : 'Bien sue ?'}</button><button class="p-del" data-g="${gi}" aria-label="Enlever"><i data-lucide="x"></i></button></div>`;
+  }).join('') : '<p class="muted small">Rien pour l\'instant.</p>';
+  $('passages').querySelectorAll('.p-del').forEach(b => b.onclick = () => { const g = new Set(groups[+b.dataset.g]); draft.passages = draft.passages.filter((_, i) => !g.has(i)); renderSettingsUI(); });
+  $('passages').querySelectorAll('.p-sw').forEach(b => b.onclick = () => { groups[+b.dataset.g].forEach(i => { const x = draft.passages[i]; x.t = x.t === 'old' ? 'recent' : 'old'; }); renderSettingsUI(); });
+  lucide.createIcons();
   summary();
 }
 const sortKey = x => JSON.stringify([...(x || [])].sort((a, b) => a - b));
-const sameBase = (a, b) => a.direction === b.direction && sortKey(a.known) === sortKey(b.known) && sortKey(a.knownSurahs) === sortKey(b.knownSurahs) && a.start === b.start;
+const sameBase = (a, b) => a.direction === b.direction && sortKey(a.known) === sortKey(b.known) && JSON.stringify(a.passages || []) === JSON.stringify(b.passages || []) && a.start === b.start;
 function finalize(c) {
   c.goal = addDays(c.start, Math.round(c.months * 30.44));
   const o = learnOrder(c), keep = cfg && sameBase(c, cfg) ? records : {};
@@ -372,7 +399,8 @@ function summary() {
   const perWeek = c.days.length, pg = (c.L / 15).toFixed(1).replace('.', ',').replace(',0', '');
   let h = `<h3>Ton programme</h3>
     <p><b>${c.L} lignes par jour</b> (≈ ${pg} page), ${perWeek} jour${perWeek > 1 ? 's' : ''} sur 7.</p>
-    <p class="muted small">${o.seq.length} pages à apprendre${o.known.length ? ` · tu connais déjà ${plural(o.known.length, 'page')}, elles vont dans ta révision ancienne dès le 1er jour` : ''}.</p>`;
+    <p class="muted small">${o.seq.length} pages à apprendre${o.known.length ? ` · ${plural(o.known.length, 'page')} déjà sue${o.known.length > 1 ? 's' : ''} en révision ancienne` : ''}${o.consol.length ? ` · ${plural(o.consol.length, 'page')} à renforcer en révision récente` : ''}.</p>
+    ${o.seq.length ? `<p class="muted small">Première portion à apprendre : page ${o.seq[0]} (${esc(surahLabel([o.seq[0]]))}).</p>` : ''}`;
   if (S.end) {
     const months = Math.round(diffDays(c.start, S.end) / 30.44);
     h += `<p>Fin de l'apprentissage : <b>${S.learnEnd ? fmtLong(S.learnEnd) : '—'}</b>,<br>puis 30 jours de révision complète (1 juz par jour).</p>

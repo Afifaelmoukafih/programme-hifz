@@ -1,5 +1,5 @@
 // Le site marche aussi sans internet une fois ouvert une fois
-const CACHE = 'programme-hifz-v3';
+const CACHE = 'programme-hifz-v4';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'plan.js', 'data.js', 'manifest.json', 'icon.svg', 'icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

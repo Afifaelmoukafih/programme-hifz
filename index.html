@@ -182,14 +182,20 @@
 
   <section class="card">
     <h3>Ce que je connais déjà</h3>
-    <p class="muted small">Touche les juz que tu sais déjà par cœur. Ils iront directement dans tes révisions.</p>
+    <p class="muted small">Des juz entiers que tu sais par cœur (tu peux aussi ajouter des sourates ou des versets juste en dessous).</p>
     <div class="juz-pick" id="known"></div>
-    <details class="surah-box" id="surah-box">
-      <summary>Ou choisis sourate par sourate <span id="ks-count"></span></summary>
-      <input type="search" id="surah-search" placeholder="Chercher une sourate (nom ou numéro)">
-      <div class="surah-pick" id="known-surahs"></div>
-      <p class="muted small">Une page compte comme sue quand la plus grande partie de ses versets est dans tes sourates connues.</p>
-    </details>
+    <h4 class="sub">Mes sourates et versets</h4>
+    <p class="muted small"><b>Bien sue</b> : en révision ancienne. <b>À renforcer</b> : en révision récente pendant 30 jours (une partie tous les jours), puis en révision ancienne.</p>
+    <div id="passages"></div>
+    <div class="add-p">
+      <select id="p-surah"></select>
+      <div class="p-row">
+        <label>Du verset <input type="number" id="p-a1" min="1" inputmode="numeric"></label>
+        <label>au verset <input type="number" id="p-a2" min="1" inputmode="numeric"></label>
+      </div>
+      <div class="seg" id="p-type"><button data-v="old" class="on">Bien sue</button><button data-v="recent">À renforcer</button></div>
+      <button class="small-btn wide" id="p-add">Ajouter</button>
+    </div>
   </section>
 
   <section class="card">
