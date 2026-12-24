@@ -10,7 +10,7 @@ const MES_PASSAGES = [
   { s: 58, a1: 1, a2: 3, t: 'recent' },    // Al-Hashr 1-3
   ...[...Array(55)].map((_, i) => ({ s: 59 + i, a1: 1, a2: 0, t: 'old' })), // Al-Mumtahana → An-Nas
 ];
-const DEF = { mode: 'rythme', months: 24, lines: 8, start: todayStr(), days: [1, 2, 3, 4, 5, 6], direction: 'fatiha', classDay: 2, startAt: { s: 1, a: 70 }, known: [], passages: MES_PASSAGES.map(x => ({ ...x, a2: x.a2 || ayahCount(x.s) })), cycle: 10 };
+const DEF = { mode: 'rythme', months: 24, lines: 8, start: todayStr(), days: [0, 1, 2, 3, 4, 5, 6], direction: 'fatiha', classDay: 2, startAt: { s: 1, a: 70 }, known: [], passages: MES_PASSAGES.map(x => ({ ...x, a2: x.a2 || ayahCount(x.s) })), cycle: 10 };
 let records = JSON.parse(localStorage.getItem('records') || '{}');
 // ancienne version sans versets : on repart des réglages préremplis (ou on ajoute les passages si des jours sont déjà cochés)
 if (cfg && !cfg.startAt) { if (!Object.keys(records).length) cfg = null; else cfg.startAt = { s: 1, a: 1 }; }
@@ -114,6 +114,7 @@ function classHtml(d, editable) {
     <div class="cls-head"><span class="t-ic"><i data-lucide="landmark"></i></span><div><b>Cours à la mosquée</b><em>À réciter à ta prof aujourd'hui</em></div>
     ${editable ? `<button class="check" id="cls-check" aria-label="Cocher"><i data-lucide="${done ? 'check' : 'circle'}"></i></button>` : (done ? '<span class="check static"><i data-lucide="check"></i></span>' : '')}</div>
     ${body}
+    <p class="cls-rev"><b>Ce soir, après la mosquée :</b> ta portion et tes révisions du jour, comme d'habitude.</p>
     ${editable && done ? '<p class="bravo">MachaAllah ! Note les remarques de ta prof et retravaille-les cette semaine.</p>' : ''}
   </section>`;
 }
