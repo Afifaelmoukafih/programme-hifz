@@ -141,77 +141,82 @@
 
 <!-- ===== RÉGLAGES ===== -->
 <main id="tab-set" class="tab">
-  <section class="card welcome hidden" id="welcome">
-    <h2>Bienvenue !</h2>
-    <p>Choisis ton objectif ci-dessous. Le site te prépare un programme pour chaque jour : ce que tu apprends et ce que tu révises. Tu n'as plus qu'à cocher.</p>
-  </section>
-  <section class="card">
-    <h3>Mon objectif</h3>
-    <div class="seg" id="mode">
-      <button data-v="duree" class="on">Je choisis la durée</button>
-      <button data-v="rythme">Je choisis la quantité</button>
+  <div class="steps" id="steps"></div>
+
+  <!-- Étape 1 -->
+  <section class="card step" data-step="1">
+    <h2>Ce que tu sais déjà</h2>
+    <p class="lead">Ajoute les sourates (ou les juz) que tu connais par cœur. Elles iront dans tes révisions.</p>
+    <div class="legend2">
+      <span><i class="pill-old"></i><em><b>Bien mémorisée</b> : tu la récites sans hésiter.</em></span>
+      <span><i class="pill-rec"></i><em><b>À renforcer</b> : tu la connais, mais tu hésites ou tu oublies des passages.</em></span>
     </div>
-    <label id="lbl-goal">Finir tout le Coran en
-      <select id="goal-months">
-        <option value="12">1 an</option><option value="18">1 an et demi</option><option value="24" selected>2 ans</option>
-        <option value="30">2 ans et demi</option><option value="36">3 ans</option><option value="48">4 ans</option><option value="60">5 ans</option>
-      </select>
-    </label>
-    <label id="lbl-lines" class="hidden">J'apprends chaque jour
-      <select id="lines">
-        <option value="3">3 lignes</option><option value="5">5 lignes (1/3 de page)</option><option value="8" selected>8 lignes (1/2 page)</option>
-        <option value="10">10 lignes (2/3 de page)</option><option value="15">15 lignes (1 page)</option><option value="20">20 lignes</option><option value="30">30 lignes (2 pages)</option>
-      </select>
-    </label>
-    <label>Je commence le <input type="date" id="start"></label>
-  </section>
-
-  <section class="card">
-    <h3>Les jours où j'apprends du nouveau</h3>
-    <p class="muted small">Les autres jours, je fais seulement mes révisions.</p>
-    <div class="days" id="days"></div>
-  </section>
-
-  <section class="card">
-    <h3>Par où je commence</h3>
-    <div class="seg col" id="direction">
-      <button data-v="nas" class="on">Juz 30 d'abord (An-Nas → An-Naba), puis Juz 29, 28… jusqu'à Al-Baqara</button>
-      <button data-v="fatiha">Dans l'ordre du mushaf : Al-Fatiha → An-Nas</button>
-    </div>
-  </section>
-
-  <section class="card">
-    <h3>Ce que je connais déjà</h3>
-    <p class="muted small">Des juz entiers que tu sais par cœur (tu peux aussi ajouter des sourates ou des versets juste en dessous).</p>
-    <div class="juz-pick" id="known"></div>
-    <h4 class="sub">Mes sourates et versets</h4>
-    <p class="muted small"><b>Bien sue</b> : en révision ancienne. <b>À renforcer</b> : en révision récente pendant 30 jours (une partie tous les jours), puis en révision ancienne.</p>
     <div id="passages"></div>
-    <div class="add-p">
+    <button class="add-btn" id="p-open"><i data-lucide="plus"></i> Ajouter une sourate ou un juz</button>
+    <div class="add-p hidden" id="p-form">
+      <div class="pills" id="p-kind"><button data-v="s" class="on">Une sourate</button><button data-v="j">Un juz entier</button></div>
+      <select id="p-juz" class="hidden"></select>
       <select id="p-surah"></select>
-      <div class="p-row">
+      <label class="chk" id="p-whole-l"><input type="checkbox" id="p-whole" checked> Toute la sourate</label>
+      <div class="p-row hidden" id="p-range">
         <label>Du verset <input type="number" id="p-a1" min="1" inputmode="numeric"></label>
         <label>au verset <input type="number" id="p-a2" min="1" inputmode="numeric"></label>
       </div>
-      <div class="seg" id="p-type"><button data-v="old" class="on">Bien sue</button><button data-v="recent">À renforcer</button></div>
-      <button class="small-btn wide" id="p-add">Ajouter</button>
+      <div class="pills" id="p-type"><button data-v="old" class="on old">Bien mémorisée</button><button data-v="recent" class="rec">À renforcer</button></div>
+      <div class="btns"><button id="p-cancel">Annuler</button><button class="primary" id="p-add">Ajouter</button></div>
     </div>
   </section>
 
-  <section class="card">
-    <h3>Révision ancienne</h3>
-    <label>Je revois tout ce que je sais en
-      <select id="cycle"><option value="7">7 jours</option><option value="10" selected>10 jours</option><option value="15">15 jours</option><option value="30">30 jours</option></select>
-    </label>
-    <p class="muted small">Jamais plus de 20 pages (1 juz) par jour.</p>
+  <!-- Étape 2 -->
+  <section class="card step" data-step="2">
+    <h2>Où tu en es</h2>
+    <p class="lead">Je reprends mon apprentissage à :</p>
+    <select id="start-surah"></select>
+    <label>Verset <input type="number" id="start-ayah" min="1" inputmode="numeric"></label>
+    <p class="hint">Ensuite, le programme continue dans l'ordre du mushaf et saute ce que tu sais déjà.</p>
   </section>
 
-  <section class="card summary" id="summary"></section>
-  <button class="big" id="save">Enregistrer mon programme</button>
+  <!-- Étape 3 -->
+  <section class="card step" data-step="3">
+    <h2>Ton rythme</h2>
+    <div id="rythme-box">
+      <p class="lead">Combien tu apprends par jour ?</p>
+      <div class="chips" id="lines">
+        <button data-v="3">3 lignes</button><button data-v="5">5 lignes</button><button data-v="8">½ page</button><button data-v="15">1 page</button>
+      </div>
+    </div>
+    <div id="duree-box" class="hidden">
+      <p class="lead">En combien de temps tu veux finir ?</p>
+      <div class="chips" id="goal-months">
+        <button data-v="12">1 an</button><button data-v="24">2 ans</button><button data-v="36">3 ans</button><button data-v="48">4 ans</button><button data-v="60">5 ans</button>
+      </div>
+    </div>
+    <button class="link" id="mode-switch"></button>
+    <p class="lead mt">Les jours où j'apprends du nouveau :</p>
+    <div class="days" id="days"></div>
+    <p class="hint">Les autres jours : révisions seulement.</p>
+    <div class="result" id="result"></div>
+  </section>
 
-  <section class="card">
+  <!-- Étape 4 -->
+  <section class="card step" data-step="4">
+    <h2>Ta journée type</h2>
+    <p class="lead">Chaque jour, le site te donne 3 choses à faire. Tu les coches au fur et à mesure.</p>
+    <div id="day-type"></div>
+    <div class="rules">
+      <p><b>La règle d'or :</b> la révision passe avant le nouveau. Si tu manques de temps, révise et apprends moins.</p>
+      <p><b>Un jour raté ?</b> Pas grave : le programme reprend le lendemain là où tu t'es arrêtée.</p>
+    </div>
+  </section>
+
+  <div class="nav-steps">
+    <button id="st-prev">Retour</button>
+    <button class="primary" id="st-next">Suivant</button>
+  </div>
+
+  <section class="card soft" id="backup-card">
     <h3>Sauvegarde</h3>
-    <p class="muted small">Ta progression (hifz et lecture) est gardée dans ton téléphone. Fais une sauvegarde de temps en temps pour ne rien perdre.</p>
+    <p class="hint">Ta progression reste dans ton téléphone. Fais une sauvegarde de temps en temps.</p>
     <div class="btns">
       <button id="export"><i data-lucide="download"></i> Sauvegarder</button>
       <label class="file-btn"><i data-lucide="upload"></i> Restaurer<input type="file" id="import" accept=".json" hidden></label>

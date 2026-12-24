@@ -10,9 +10,10 @@ const MES_PASSAGES = [
   { s: 58, a1: 1, a2: 3, t: 'recent' },    // Al-Hashr 1-3
   ...[...Array(55)].map((_, i) => ({ s: 59 + i, a1: 1, a2: 0, t: 'old' })), // Al-Mumtahana → An-Nas
 ];
-const DEF = { mode: 'duree', months: 24, lines: 8, start: todayStr(), days: [1, 2, 3, 4, 5, 6], direction: 'fatiha', known: [], passages: MES_PASSAGES.map(x => ({ ...x, a2: x.a2 || ayahCount(x.s) })), cycle: 10 };
+const DEF = { mode: 'rythme', months: 24, lines: 8, start: todayStr(), days: [1, 2, 3, 4, 5, 6], direction: 'fatiha', startAt: { s: 1, a: 70 }, known: [], passages: MES_PASSAGES.map(x => ({ ...x, a2: x.a2 || ayahCount(x.s) })), cycle: 10 };
 let records = JSON.parse(localStorage.getItem('records') || '{}');
 // ancienne version sans versets : on repart des réglages préremplis (ou on ajoute les passages si des jours sont déjà cochés)
+if (cfg && !cfg.startAt) { if (!Object.keys(records).length) cfg = null; else cfg.startAt = { s: 1, a: 1 }; }
 if (cfg && !cfg.passages) { if (Object.keys(records).length) cfg.passages = DEF.passages; else cfg = null; }
 // Lecture : pages lues de la khatma en cours, journal par jour, khatmas finies
 let reading = JSON.parse(localStorage.getItem('reading') || 'null') || { perDay: 20, read: [], log: {}, khatms: [], started: todayStr(), day: null };
@@ -47,10 +48,10 @@ function show(t) {
 
 /* ---------- Tâches du hifz ---------- */
 const TASK = {
-  n: { t: 'Apprendre', icon: 'book-open', cls: 'k-n' },
-  s: { t: 'Révision récente', icon: 'repeat', cls: 'k-s' },
-  m: { t: 'Révision ancienne', icon: 'library', cls: 'k-m' },
-  f: { t: 'Révision complète', icon: 'award', cls: 'k-f' },
+  n: { t: 'Apprendre', icon: 'book-open', cls: 'k-n', d: 'Ta nouvelle portion' },
+  s: { t: 'Révision récente', icon: 'repeat', cls: 'k-s', d: 'Ce que tu as appris cette semaine, et tes sourates à renforcer' },
+  m: { t: 'Révision ancienne', icon: 'library', cls: 'k-m', d: 'Un morceau de ce que tu sais bien, pour ne rien oublier' },
+  f: { t: 'Révision complète', icon: 'award', cls: 'k-f', d: 'Un juz par jour pour tout relier' },
 };
 function taskText(k, t) {
   if (k === 'n') return t.parts.map(x => `Page ${x.p} · ${x.l1 === 1 && x.l2 === x.L ? 'page entière' : (x.l1 === x.l2 ? `ligne ${x.l1}` : `lignes ${x.l1} à ${x.l2}`)}`).join('<br>') +
@@ -63,7 +64,7 @@ function tasksHtml(tasks, done, editable, keys) {
   keys = (keys || ['n', 's', 'm', 'f']).filter(k => tasks[k]);
   return keys.map(k => `<div class="task ${TASK[k].cls} ${done && done[k] ? 'ok' : ''}">
       <span class="t-ic"><i data-lucide="${TASK[k].icon}"></i></span>
-      <div class="t-body"><b>${TASK[k].t}</b><p>${taskText(k, tasks[k])}</p></div>
+      <div class="t-body"><b>${TASK[k].t}</b><em>${TASK[k].d}</em><p>${taskText(k, tasks[k])}</p></div>
       ${editable ? `<button class="check" data-k="${k}" aria-label="Cocher"><i data-lucide="${done && done[k] ? 'check' : 'circle'}"></i></button>` :
         (done && done[k] ? '<span class="check static"><i data-lucide="check"></i></span>' : '')}
     </div>`).join('');
@@ -319,73 +320,127 @@ function renderDetail(d) {
   box.innerHTML = h;
 }
 
-/* ---------- RÉGLAGES (programme de hifz) ---------- */
-let draft = null;
+/* ---------- RÉGLAGES : 4 étapes ---------- */
+let draft = null, step = 1, ptype = 'old', pkind = 's';
+// nom traditionnel de chaque juz (ses premiers mots)
+const JUZ_NAMES = ['Alif Lam Mim', 'Sayaqoul', 'Tilka r-rousoul', 'Lan tanaalou', 'Wal-mouhsanaat', 'La youhibbou-llah', 'Wa idha sami\'ou', 'Wa law annana', 'Qala l-mala\'', 'Wa\'lamou', 'Ya\'tadhirouna', 'Wa ma min dabbah', 'Wa ma oubarri\'ou', 'Roubama', 'Soubhana', 'Qala alam', 'Iqtaraba', 'Qad aflaha', 'Wa qala lladhina', 'Amman khalaqa', 'Outlou ma ouhiya', 'Wa man yaqnout', 'Wa ma liya', 'Fa man adhlamou', 'Ilayhi youraddou', 'Ha Mim', 'Qala fa ma khatboukoum', 'Qad sami\'a', 'Tabarak', '\'Amma'];
+function juzRange(j) { const a = MUSHAF.pageStart[MUSHAF.juzPage[j - 1] - 1]; return [a, j < 30 ? MUSHAF.pageStart[MUSHAF.juzPage[j] - 1] - 1 : 6236]; }
+function juzPassages(j, t) { // le juz découpé par sourate
+  const [a, b] = juzRange(j), out = [];
+  for (let s = surahOfGlobal(a); s <= surahOfGlobal(b); s++) {
+    const st = MUSHAF.surahStart[s];
+    out.push({ s, a1: Math.max(1, a - st), a2: Math.min(ayahCount(s), b - st), t });
+  }
+  return out;
+}
+const STEPS = ['Ce que je sais', 'Où j\'en suis', 'Mon rythme', 'Ma journée'];
+const surahOptions = () => MUSHAF.surahs.map((x, i) => `<option value="${i}">${i + 1}. ${esc(x[0])} · ${x[1]}</option>`).join('');
 function renderSettings() {
   draft = JSON.parse(JSON.stringify(cfg || DEF));
-  $('welcome').classList.toggle('hidden', !!cfg);
-  if (!cfg) draft.start = todayStr();
-  const seg = (id, key) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { draft[key] = b.dataset.v; renderSettingsUI(); });
-  seg('mode', 'mode'); seg('direction', 'direction');
-  $('goal-months').value = draft.months; $('lines').value = draft.lines; $('start').value = draft.start; $('cycle').value = draft.cycle;
-  $('goal-months').onchange = () => { draft.months = +$('goal-months').value; summary(); };
-  $('lines').onchange = () => { draft.lines = +$('lines').value; summary(); };
-  $('start').onchange = () => { draft.start = $('start').value || todayStr(); summary(); };
-  $('cycle').onchange = () => { draft.cycle = +$('cycle').value; summary(); };
-  const DN = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [0, 'Dim']];
+  draft.passages = draft.passages || []; draft.startAt = draft.startAt || { s: 1, a: 1 };
+  step = 1;
+  // étape 1 : formulaire d'ajout
+  $('p-surah').innerHTML = surahOptions();
+  const fillRange = () => { const n = ayahCount(+$('p-surah').value); $('p-a1').value = 1; $('p-a2').value = n; $('p-a1').max = $('p-a2').max = n; };
+  $('p-surah').onchange = fillRange;
+  $('p-whole').onchange = () => $('p-range').classList.toggle('hidden', $('p-whole').checked);
+  $('p-open').onclick = () => { setKind('s'); $('p-form').classList.remove('hidden'); $('p-open').classList.add('hidden'); $('p-whole').checked = true; $('p-range').classList.add('hidden'); fillRange(); };
+  $('p-cancel').onclick = () => { $('p-form').classList.add('hidden'); $('p-open').classList.remove('hidden'); };
+  $('p-juz').innerHTML = JUZ_NAMES.map((n, i) => { const [a, b] = juzRange(i + 1); return `<option value="${i + 1}">Juz ${i + 1} · ${n} (${esc(MUSHAF.surahs[surahOfGlobal(a)][0])} → ${esc(MUSHAF.surahs[surahOfGlobal(b)][0])})</option>`; }).join('');
+  const setKind = k => { pkind = k; $('p-kind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === k));
+    $('p-juz').classList.toggle('hidden', k !== 'j'); $('p-surah').classList.toggle('hidden', k === 'j'); $('p-whole-l').classList.toggle('hidden', k === 'j');
+    $('p-range').classList.toggle('hidden', k === 'j' || $('p-whole').checked); };
+  $('p-kind').querySelectorAll('button').forEach(b => b.onclick = () => setKind(b.dataset.v));
+  $('p-type').querySelectorAll('button').forEach(b => b.onclick = () => { ptype = b.dataset.v; $('p-type').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('p-add').onclick = () => {
+    if (pkind === 'j') {
+      const add = juzPassages(+$('p-juz').value, ptype);
+      add.forEach(y => { draft.passages = draft.passages.filter(x => !(x.s === y.s && x.a1 >= y.a1 && x.a2 <= y.a2)); });
+      draft.passages.push(...add); draft.passages.sort((x, y) => x.s - y.s || x.a1 - y.a1);
+      $('p-cancel').onclick(); renderPassages(); return;
+    }
+    const s = +$('p-surah').value, n = ayahCount(s);
+    let a1 = 1, a2 = n;
+    if (!$('p-whole').checked) { a1 = Math.max(1, Math.min(n, +$('p-a1').value || 1)); a2 = Math.max(1, Math.min(n, +$('p-a2').value || n)); if (a1 > a2) [a1, a2] = [a2, a1]; }
+    draft.passages = draft.passages.filter(x => !(x.s === s && x.a1 >= a1 && x.a2 <= a2)); // remplace un passage plus petit de la même sourate
+    draft.passages.push({ s, a1, a2, t: ptype }); draft.passages.sort((x, y) => x.s - y.s || x.a1 - y.a1);
+    $('p-cancel').onclick(); renderPassages();
+  };
+  // étape 2
+  $('start-surah').innerHTML = surahOptions();
+  $('start-surah').value = draft.startAt.s; $('start-ayah').value = draft.startAt.a;
+  $('start-surah').onchange = () => { draft.startAt = { s: +$('start-surah').value, a: 1 }; $('start-ayah').value = 1; };
+  $('start-ayah').onchange = () => { const n = ayahCount(draft.startAt.s); draft.startAt.a = Math.max(1, Math.min(n, +$('start-ayah').value || 1)); $('start-ayah').value = draft.startAt.a; };
+  // étape 3
+  const chips = (id, key) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { draft[key] = +b.dataset.v; renderRythme(); });
+  chips('lines', 'lines'); chips('goal-months', 'months');
+  $('mode-switch').onclick = () => { draft.mode = draft.mode === 'duree' ? 'rythme' : 'duree'; renderRythme(); };
+  const DN = [[1, 'L'], [2, 'M'], [3, 'M'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']];
   $('days').innerHTML = DN.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('');
   $('days').querySelectorAll('button').forEach(b => b.onclick = () => {
     const v = +b.dataset.v; draft.days = draft.days.includes(v) ? draft.days.filter(x => x !== v) : [...draft.days, v];
     if (!draft.days.length) draft.days = [v];
-    renderSettingsUI();
+    renderRythme();
   });
-  $('known').innerHTML = [...Array(30)].map((_, i) => `<button data-v="${i + 1}">${i + 1}</button>`).join('');
-  $('known').querySelectorAll('button').forEach(b => b.onclick = () => {
-    const v = +b.dataset.v; draft.known = draft.known.includes(v) ? draft.known.filter(x => x !== v) : [...draft.known, v];
-    renderSettingsUI();
-  });
-  draft.passages = draft.passages || [];
-  $('p-surah').innerHTML = MUSHAF.surahs.map((x, i) => `<option value="${i}">${i + 1}. ${esc(x[0])} · ${x[1]} (${ayahCount(i)} versets)</option>`).join('');
-  const fill = () => { const n = ayahCount(+$('p-surah').value); $('p-a1').value = 1; $('p-a2').value = n; $('p-a1').max = $('p-a2').max = n; };
-  $('p-surah').onchange = fill; fill();
-  let ptype = 'old';
-  $('p-type').querySelectorAll('button').forEach(b => b.onclick = () => { ptype = b.dataset.v; $('p-type').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
-  $('p-add').onclick = () => {
-    const s = +$('p-surah').value, n = ayahCount(s);
-    let a1 = Math.max(1, Math.min(n, +$('p-a1').value || 1)), a2 = Math.max(1, Math.min(n, +$('p-a2').value || n));
-    if (a1 > a2) [a1, a2] = [a2, a1];
-    draft.passages.push({ s, a1, a2, t: ptype }); draft.passages.sort((x, y) => x.s - y.s || x.a1 - y.a1);
-    renderSettingsUI();
-  };
-  renderSettingsUI();
+  $('st-prev').onclick = () => { if (step > 1) { step--; renderStep(); } else if (cfg) show('learn'); };
+  $('st-next').onclick = () => { if (step < 4) { step++; renderStep(); } else saveSettings(); };
+  renderPassages(); renderRythme(); renderStep();
 }
-function renderSettingsUI() {
-  ['mode', 'direction'].forEach(id => $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === draft[id])));
-  $('lbl-goal').classList.toggle('hidden', draft.mode !== 'duree');
-  $('lbl-lines').classList.toggle('hidden', draft.mode !== 'rythme');
-  $('days').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft.days.includes(+b.dataset.v)));
-  $('known').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft.known.includes(+b.dataset.v)));
-  // les sourates entières qui se suivent avec le même état sont regroupées sur une ligne
+function renderStep() {
+  document.querySelectorAll('.step').forEach(x => x.classList.toggle('hidden', +x.dataset.step !== step));
+  $('steps').innerHTML = STEPS.map((t, i) => `<button class="${i + 1 === step ? 'on' : i + 1 < step ? 'past' : ''}" data-i="${i + 1}"><b>${i + 1}</b><span>${t}</span></button>`).join('');
+  $('steps').querySelectorAll('button').forEach(b => b.onclick = () => { step = +b.dataset.i; renderStep(); });
+  $('st-prev').textContent = step === 1 ? (cfg ? 'Fermer' : 'Retour') : 'Retour';
+  $('st-prev').classList.toggle('invisible', step === 1 && !cfg);
+  $('st-next').textContent = step < 4 ? 'Suivant' : (cfg ? 'Enregistrer' : "C'est parti !");
+  $('backup-card').classList.toggle('hidden', step !== 4);
+  if (step === 4) renderDayType();
+  lucide.createIcons(); window.scrollTo(0, 0);
+}
+function renderPassages() {
   const whole = x => x.a1 === 1 && x.a2 === ayahCount(x.s), groups = [];
   draft.passages.forEach((x, i) => {
     const g = groups[groups.length - 1], prev = g && draft.passages[g[g.length - 1]];
     if (g && whole(x) && whole(prev) && prev.t === x.t && x.s === prev.s + 1) g.push(i); else groups.push([i]);
   });
+  const nm = i => esc(MUSHAF.surahs[i][0]);
   $('passages').innerHTML = groups.length ? groups.map((g, gi) => {
-    const x = draft.passages[g[0]], y = draft.passages[g[g.length - 1]], nm = i => esc(MUSHAF.surahs[i][0]);
-    const title = g.length > 1 ? `<b>${nm(x.s)} → ${nm(y.s)}</b>` : `<b>${nm(x.s)}</b> <span class="ar">${MUSHAF.surahs[x.s][1]}</span>`;
-    const what = g.length > 1 ? `${g.length} sourates entières` : whole(x) ? 'sourate entière' : `versets ${x.a1} à ${x.a2}`;
-    return `<div class="pass ${x.t}"><div>${title}<small>${what} · ${x.t === 'old' ? 'bien sue' : 'à renforcer'}</small></div>
-      <button class="p-sw" data-g="${gi}">${x.t === 'old' ? 'À renforcer ?' : 'Bien sue ?'}</button><button class="p-del" data-g="${gi}" aria-label="Enlever"><i data-lucide="x"></i></button></div>`;
-  }).join('') : '<p class="muted small">Rien pour l\'instant.</p>';
-  $('passages').querySelectorAll('.p-del').forEach(b => b.onclick = () => { const g = new Set(groups[+b.dataset.g]); draft.passages = draft.passages.filter((_, i) => !g.has(i)); renderSettingsUI(); });
-  $('passages').querySelectorAll('.p-sw').forEach(b => b.onclick = () => { groups[+b.dataset.g].forEach(i => { const x = draft.passages[i]; x.t = x.t === 'old' ? 'recent' : 'old'; }); renderSettingsUI(); });
+    const x = draft.passages[g[0]], y = draft.passages[g[g.length - 1]];
+    const title = g.length > 1 ? `${nm(x.s)} → ${nm(y.s)}` : `${nm(x.s)} <span class="ar">${MUSHAF.surahs[x.s][1]}</span>`;
+    const what = g.length > 1 ? `${g.length} sourates` : whole(x) ? 'toute la sourate' : `versets ${x.a1} à ${x.a2}`;
+    return `<div class="pass ${x.t}">
+      <div class="pass-top"><div><b>${title}</b><small>${what}</small></div><button class="p-del" data-g="${gi}" aria-label="Enlever"><i data-lucide="trash-2"></i></button></div>
+      <div class="pills"><button class="old ${x.t === 'old' ? 'on' : ''}" data-g="${gi}" data-v="old">Bien mémorisée</button><button class="rec ${x.t === 'recent' ? 'on' : ''}" data-g="${gi}" data-v="recent">À renforcer</button></div>
+    </div>`;
+  }).join('') : '<p class="hint">Rien pour l\'instant. Si tu débutes, passe à l\'étape suivante.</p>';
+  $('passages').querySelectorAll('.p-del').forEach(b => b.onclick = () => { const g = new Set(groups[+b.dataset.g]); draft.passages = draft.passages.filter((_, i) => !g.has(i)); renderPassages(); });
+  $('passages').querySelectorAll('.pills button').forEach(b => b.onclick = () => { groups[+b.dataset.g].forEach(i => { draft.passages[i].t = b.dataset.v; }); renderPassages(); });
   lucide.createIcons();
-  summary();
+}
+function renderRythme() {
+  $('rythme-box').classList.toggle('hidden', draft.mode !== 'rythme');
+  $('duree-box').classList.toggle('hidden', draft.mode !== 'duree');
+  $('mode-switch').textContent = draft.mode === 'rythme' ? 'Je préfère choisir une date de fin' : 'Je préfère choisir combien j\'apprends par jour';
+  $('lines').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === draft.lines));
+  $('goal-months').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === draft.months));
+  $('days').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft.days.includes(+b.dataset.v)));
+  const c = JSON.parse(JSON.stringify(draft)), keep = finalize(c), S = simulate(c, keep, c.L), o = learnOrder(c);
+  let h = '';
+  if (draft.mode === 'duree') h += `<p>Il te faut <b>${c.L} lignes par jour</b> (≈ ${(c.L / 15).toFixed(1).replace('.', ',').replace(',0', '')} page).</p>`;
+  if (S.end) h += `<p>Il te reste <b>${o.seq.length} pages</b> à apprendre.<br>Tout le Coran appris et révisé vers <b>${fmt(S.end, { month: 'long', year: 'numeric' })}</b>.</p>`;
+  if (c.L > 25) h += '<p class="late">C\'est beaucoup par jour : prends plus de temps.</p>';
+  $('result').innerHTML = h;
+}
+function renderDayType() {
+  const c = JSON.parse(JSON.stringify(draft)), keep = finalize(c), o = learnOrder(c);
+  let d = c.start; while (!c.days.includes(weekday(d))) d = addDays(d, 1); // un jour où on apprend
+  const tasks = genDay(d, stateFrom(keep, d), c, o, c.L);
+  $('day-type').innerHTML = tasksHtml(tasks, {}, false) + '<p class="hint">Exemple pour ton premier jour d\'apprentissage.</p>';
 }
 const sortKey = x => JSON.stringify([...(x || [])].sort((a, b) => a - b));
-const sameBase = (a, b) => a.direction === b.direction && sortKey(a.known) === sortKey(b.known) && JSON.stringify(a.passages || []) === JSON.stringify(b.passages || []) && a.start === b.start;
+const sameBase = (a, b) => a.direction === b.direction && sortKey(a.known) === sortKey(b.known) && JSON.stringify(a.passages || []) === JSON.stringify(b.passages || []) && JSON.stringify(a.startAt || null) === JSON.stringify(b.startAt || null);
 function finalize(c) {
+  c.start = cfg && sameBase(c, cfg) ? cfg.start : todayStr();
   c.goal = addDays(c.start, Math.round(c.months * 30.44));
   const o = learnOrder(c), keep = cfg && sameBase(c, cfg) ? records : {};
   const from = c.start > todayStr() ? c.start : todayStr();
@@ -393,28 +448,11 @@ function finalize(c) {
   c.L = c.mode === 'duree' ? linesPerDayFor(c, totalLines(o.seq) - st.learned, from) : c.lines;
   return keep;
 }
-function summary() {
-  const c = JSON.parse(JSON.stringify(draft)), keep = finalize(c);
-  const S = simulate(c, keep, c.L), o = learnOrder(c);
-  const perWeek = c.days.length, pg = (c.L / 15).toFixed(1).replace('.', ',').replace(',0', '');
-  let h = `<h3>Ton programme</h3>
-    <p><b>${c.L} lignes par jour</b> (≈ ${pg} page), ${perWeek} jour${perWeek > 1 ? 's' : ''} sur 7.</p>
-    <p class="muted small">${o.seq.length} pages à apprendre${o.known.length ? ` · ${plural(o.known.length, 'page')} déjà sue${o.known.length > 1 ? 's' : ''} en révision ancienne` : ''}${o.consol.length ? ` · ${plural(o.consol.length, 'page')} à renforcer en révision récente` : ''}.</p>
-    ${o.seq.length ? `<p class="muted small">Première portion à apprendre : page ${o.seq[0]} (${esc(surahLabel([o.seq[0]]))}).</p>` : ''}`;
-  if (S.end) {
-    const months = Math.round(diffDays(c.start, S.end) / 30.44);
-    h += `<p>Fin de l'apprentissage : <b>${S.learnEnd ? fmtLong(S.learnEnd) : '—'}</b>,<br>puis 30 jours de révision complète (1 juz par jour).</p>
-      <p class="khatm">Tout le Coran appris et révisé le <b>${fmtLong(S.end)}</b><br><span class="muted small">soit environ ${months >= 12 ? `${Math.floor(months / 12)} an${months >= 24 ? 's' : ''}${months % 12 ? ` et ${months % 12} mois` : ''}` : `${months} mois`}</span></p>`;
-  }
-  if (c.L > 30) h += '<p class="late">C\'est beaucoup par jour. Choisis une durée plus longue ou plus de jours d\'apprentissage.</p>';
-  if (cfg && !sameBase(draft, cfg) && Object.keys(records).length) h += '<p class="late small">Attention : en changeant la date de début, le sens ou ce que tu connais déjà, ta progression de hifz cochée repartira de zéro (ta lecture ne change pas).</p>';
-  $('summary').innerHTML = h;
-}
-$('save').onclick = () => {
+function saveSettings() {
   const c = JSON.parse(JSON.stringify(draft));
-  if (cfg && !sameBase(c, cfg) && Object.keys(records).length && !confirm('Ta progression de hifz cochée va repartir de zéro. Continuer ?')) return;
+  if (cfg && !sameBase(c, cfg) && Object.keys(records).length && !confirm('Tu as changé ce que tu sais ou où tu en es : les cases déjà cochées du hifz repartent de zéro (ta lecture ne change pas). Continuer ?')) return;
   records = finalize(c); cfg = c; saveAll(); show('learn');
-};
+}
 
 /* ---------- Sauvegarde ---------- */
 $('export').onclick = () => {

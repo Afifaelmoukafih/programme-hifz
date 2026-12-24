@@ -61,6 +61,12 @@ function learnOrder(cfg) {
   let seq = [];
   if (cfg.direction === 'fatiha') for (let p = 1; p <= TOTAL_PAGES; p++) seq.push(p);
   else for (let j = 30; j >= 1; j--) { const ps = juzPages(j); seq.push(...(j === 30 ? ps.reverse() : ps)); }
+  // on reprend là où on en est (sourate + verset), puis on fait le tour
+  if (cfg.startAt) {
+    const g = MUSHAF.surahStart[cfg.startAt.s] + cfg.startAt.a;
+    let p0 = 1; while (p0 < TOTAL_PAGES && MUSHAF.pageStart[p0] <= g) p0++;
+    const i = seq.indexOf(p0); if (i > 0) seq = [...seq.slice(i), ...seq.slice(0, i)];
+  }
   return { seq: seq.filter(p => !ks.has(p)), known, consol };
 }
 function pageRange(p) { return [MUSHAF.pageStart[p - 1], p < TOTAL_PAGES ? MUSHAF.pageStart[p] - 1 : 6236]; }

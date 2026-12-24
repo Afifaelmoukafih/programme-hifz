@@ -181,3 +181,54 @@ h4.sub{margin:16px 0 4px;color:var(--green);font-size:15px}
 .p-row input{width:100%;font:inherit;padding:10px;border:1px solid #ddd5c4;border-radius:10px;margin-top:4px}
 .add-p .seg{background:#fff}
 .add-p .seg button.on{background:var(--green);color:#fff}
+
+/* --- v3 : réglages en 4 étapes, minimaliste --- */
+.invisible{visibility:hidden}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0 12px}
+.steps button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--muted);font-size:11px;padding:0}
+.steps b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--muted);font-size:13px}
+.steps .past b{background:#cfe5da;color:var(--green)}
+.steps .on b{background:var(--green);color:#fff}
+.steps .on{color:var(--green);font-weight:700}
+.step h2{font-size:22px;margin:0 0 6px}
+.lead{font-size:16px;margin:4px 0 12px!important;line-height:1.4}
+.lead.mt{margin-top:20px!important}
+.hint{color:var(--muted);font-size:13px;margin:8px 0!important;line-height:1.4}
+.legend2{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);margin-bottom:12px;padding:10px 12px;background:var(--beige);border-radius:12px}
+.legend2 span{display:flex;align-items:flex-start;gap:8px;line-height:1.35}
+.legend2 b{color:var(--ink)}
+.legend2 i{width:12px;height:12px;border-radius:50%;flex:none;margin-top:3px}
+.pill-old{background:var(--green)} .pill-rec{background:var(--c-s)}
+.pass{display:block;padding:12px;border-radius:14px;background:#fff;border:1px solid var(--line);border-left:5px solid var(--green);margin-top:8px}
+.pass.recent{border-left-color:var(--c-s)}
+.pass-top{display:flex;align-items:flex-start;gap:8px}
+.pass-top>div{flex:1}
+.pass b{font-size:15px}
+.pass small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.pills{display:flex;gap:6px;margin-top:10px}
+.pills button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:9px 6px;font-size:13px;font-weight:600;color:var(--muted)}
+.pills button.on{background:var(--green);border-color:var(--green);color:#fff}
+.pills button.rec.on{background:var(--c-s);border-color:var(--c-s)}
+.add-btn{width:100%;margin-top:12px;border:1.5px dashed var(--green);background:none;color:var(--green);font-weight:700;border-radius:14px;padding:13px;display:flex;align-items:center;justify-content:center;gap:6px}
+.add-btn svg{width:18px;height:18px}
+.add-p select{background:#fff}
+.chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px;margin:2px 0}
+.chk input{width:20px;height:20px;accent-color:var(--green)}
+.btns button.primary,.nav-steps .primary{background:var(--green);color:#fff;border-color:var(--green)}
+.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.chips button{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:14px;font-size:16px;font-weight:700;color:var(--muted)}
+.chips button.on{background:var(--green);border-color:var(--green);color:#fff}
+#goal-months{grid-template-columns:repeat(3,1fr)}
+.link{border:0;background:none;color:var(--green);text-decoration:underline;font-size:14px;padding:10px 0 0}
+.result{margin-top:16px;padding:14px;border-radius:14px;background:#e6f4ec;color:#1d4f3c;text-align:center;line-height:1.5}
+.result p{margin:4px 0}
+.result:empty{display:none}
+.rules{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--beige);font-size:14px;line-height:1.45}
+.rules p{margin:6px 0}
+.nav-steps{display:flex;gap:10px;margin:4px 0 14px}
+.nav-steps button{flex:1;padding:15px;border-radius:14px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:16px;color:var(--green)}
+.card.soft{background:transparent;box-shadow:none;border:1px dashed var(--line)}
+.t-body em{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:1px}
+#start-surah{margin-top:0}
+.legend2 em{font-style:normal}
+.step label input[type=number]{width:100%;font:inherit;padding:11px;border:1px solid #ddd5c4;border-radius:10px;background:#fff;margin-top:4px}
