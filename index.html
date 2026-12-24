@@ -18,30 +18,109 @@
 <body>
 <header class="top">
   <h1>Mon programme de hifz</h1>
-  <span id="streak" class="streak"></span>
+  <div class="top-r">
+    <span id="streak" class="streak"></span>
+    <button class="gear" id="open-set" aria-label="Réglages"><i data-lucide="settings"></i></button>
+  </div>
 </header>
 
-<!-- ===== AUJOURD'HUI ===== -->
-<main id="tab-today" class="tab">
-  <section class="card hero">
-    <div class="hero-row">
-      <div>
-        <p class="muted" id="today-date"></p>
-        <h2 id="today-title">Aujourd'hui</h2>
-      </div>
-      <div class="ring" id="ring"></div>
-    </div>
-    <div id="tasks"></div>
-    <div id="today-msg"></div>
-  </section>
+<!-- ===== APPRENDRE ===== -->
+<main id="tab-learn" class="tab">
+  <section class="card need-cfg hidden"><h3>Crée ton programme</h3><p>Choisis ton objectif (par exemple : tout le Coran en 2 ans) et le site te prépare chaque jour ce que tu apprends et ce que tu révises.</p><button class="big go-set">Créer mon programme</button></section>
+  <div class="has-cfg">
+    <section class="card hero">
+      <div class="hero-row"><div><p class="muted cap" id="learn-date"></p><h2>Apprendre aujourd'hui</h2></div></div>
+      <div id="learn-tasks"></div>
+      <div id="learn-msg"></div>
+    </section>
+    <details class="card tips">
+      <summary><i data-lucide="lightbulb"></i> Comment bien apprendre ma portion</summary>
+      <ol>
+        <li><b>Écoute</b> la portion 3 fois avec un bon récitateur (Al-Husary, Ayman Souwaid), en suivant dans ton mushaf.</li>
+        <li><b>Lis-la</b> en regardant, verset par verset, jusqu'à bien la prononcer (tajwid).</li>
+        <li><b>Un verset à la fois</b> : répète-le en regardant, puis sans regarder, environ 10 fois.</li>
+        <li><b>Relie</b> : récite le verset 1 + 2, puis 1 + 2 + 3… jusqu'à toute la portion.</li>
+        <li><b>Récite toute la portion</b> sans regarder 5 fois sans faute, puis colle-la à la portion d'hier.</li>
+        <li><b>Récite-la dans ta prière</b> le jour même : c'est ce qui la fixe le mieux.</li>
+      </ol>
+      <p class="muted small">Le meilleur moment : après Fajr, l'esprit est frais. Toujours le même mushaf, pour garder l'image des pages en tête.</p>
+    </details>
+    <section class="card">
+      <h3>Ma progression</h3>
+      <div class="bar"><div class="bar-in" id="bar"></div></div>
+      <p class="bar-txt"><b id="pages-done">0</b> <span id="pages-word">page</span> sur 604 · <b id="pct">0 %</b></p>
+      <div class="frise" id="frise"></div>
+      <p class="frise-legend"><span><i class="fl-done"></i>appris</span><span><i class="fl-part"></i>en cours</span><span><i class="fl-todo"></i>à apprendre</span></p>
+      <div class="stats" id="stats"></div>
+    </section>
+    <section class="card">
+      <h3>Mes prochaines portions</h3>
+      <div id="next-learn"></div>
+    </section>
+  </div>
+</main>
 
+<!-- ===== RÉVISER ===== -->
+<main id="tab-rev" class="tab">
+  <section class="card need-cfg hidden"><h3>Crée ton programme</h3><p>Tes révisions sont calculées à partir de ton programme d'apprentissage et des juz que tu connais déjà.</p><button class="big go-set">Créer mon programme</button></section>
+  <div class="has-cfg">
+    <section class="card hero">
+      <div class="hero-row"><div><p class="muted cap" id="rev-date"></p><h2>Réviser aujourd'hui</h2></div><div class="ring" id="rev-ring"></div></div>
+      <div id="rev-tasks"></div>
+      <div id="rev-msg"></div>
+    </section>
+    <section class="card">
+      <h3>Mon tour de révision</h3>
+      <p class="muted small">La révision ancienne passe sur tout ce que tu sais, puis recommence.</p>
+      <div class="bar"><div class="bar-in rev" id="cycle-bar"></div></div>
+      <p class="bar-txt" id="cycle-txt"></p>
+    </section>
+    <section class="card">
+      <h3>Mes 30 juz : quand les ai-je révisés ?</h3>
+      <div class="juz-fresh" id="fresh"></div>
+      <p class="frise-legend"><span><i class="f-ok"></i>cette semaine</span><span><i class="f-mid"></i>ce mois-ci</span><span><i class="f-old"></i>plus d'un mois</span><span><i class="f-none"></i>pas encore appris</span></p>
+    </section>
+    <details class="card tips">
+      <summary><i data-lucide="lightbulb"></i> Bien réviser</summary>
+      <ol>
+        <li><b>La révision passe avant le nouveau.</b> Si tu manques de temps, garde la révision et apprends moins.</li>
+        <li><b>Récite sans regarder</b>, puis vérifie dans le mushaf. Note les mots où tu bloques.</li>
+        <li><b>Récite dans tes prières</b> (surtout la nuit) ce que tu révises.</li>
+        <li><b>Récite à quelqu'un</b> une fois par semaine : une sœur, ton mari, une enseignante.</li>
+        <li><b>Un juz rouge</b> dans le tableau : révise-le en priorité cette semaine.</li>
+      </ol>
+    </details>
+  </div>
+</main>
+
+<!-- ===== LECTURE ===== -->
+<main id="tab-read" class="tab">
+  <section class="card hero">
+    <div class="hero-row"><div><p class="muted cap" id="read-date"></p><h2>Lecture du jour</h2></div><div class="ring" id="read-ring"></div></div>
+    <p class="muted small">Touche chaque page quand tu l'as lue.</p>
+    <div class="read-pages" id="read-pages"></div>
+    <div id="read-msg"></div>
+  </section>
   <section class="card">
-    <h3>Ma progression</h3>
-    <div class="bar"><div class="bar-in" id="bar"></div></div>
-    <p class="bar-txt"><b id="pages-done">0</b> <span id="pages-word">page</span> sur 604 · <b id="pct">0 %</b></p>
-    <div class="frise" id="frise"></div>
-    <p class="frise-legend"><span><i class="fl-done"></i>appris</span><span><i class="fl-part"></i>en cours</span><span><i class="fl-todo"></i>à apprendre</span></p>
-    <div class="stats" id="stats"></div>
+    <h3>Ma khatma <span id="khatm-num"></span></h3>
+    <div class="bar"><div class="bar-in read" id="read-bar"></div></div>
+    <p class="bar-txt" id="read-txt"></p>
+    <div class="stats" id="read-stats"></div>
+  </section>
+  <section class="card">
+    <h3>Mon rythme de lecture</h3>
+    <label>Finir le Coran en
+      <select id="read-goal">
+        <option value="20">1 mois · 20 pages par jour (1 juz)</option>
+        <option value="15">40 jours · 15 pages par jour</option>
+        <option value="10">2 mois · 10 pages par jour</option>
+        <option value="7">3 mois · 7 pages par jour</option>
+        <option value="5">4 mois · 5 pages par jour</option>
+        <option value="4">5 mois · 4 pages par jour</option>
+        <option value="2">10 mois · 2 pages par jour</option>
+      </select>
+    </label>
+    <p class="muted small">Astuce : 20 pages par jour, c'est 4 pages après chacune des 5 prières.</p>
   </section>
 </main>
 
@@ -55,7 +134,7 @@
     </div>
     <div class="cal-grid cal-wd"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
     <div class="cal-grid" id="cal"></div>
-    <p class="frise-legend"><span><i class="c-done"></i>fait</span><span><i class="c-part"></i>à moitié</span><span><i class="c-miss"></i>pas fait</span><span><i class="c-learn"></i>apprendre</span><span><i class="c-rev"></i>révision</span></p>
+    <p class="frise-legend"><span><i class="c-done"></i>hifz fait</span><span><i class="c-part"></i>à moitié</span><span><i class="c-miss"></i>pas fait</span><span><i class="c-learn"></i>apprendre</span><span><i class="c-rev"></i>révision</span><span><i class="c-read"></i>lecture</span></p>
   </section>
   <section class="card" id="cal-detail"></section>
 </main>
@@ -120,7 +199,7 @@
 
   <section class="card">
     <h3>Sauvegarde</h3>
-    <p class="muted small">Ta progression est gardée dans ton téléphone. Fais une sauvegarde de temps en temps pour ne rien perdre.</p>
+    <p class="muted small">Ta progression (hifz et lecture) est gardée dans ton téléphone. Fais une sauvegarde de temps en temps pour ne rien perdre.</p>
     <div class="btns">
       <button id="export"><i data-lucide="download"></i> Sauvegarder</button>
       <label class="file-btn"><i data-lucide="upload"></i> Restaurer<input type="file" id="import" accept=".json" hidden></label>
@@ -129,9 +208,10 @@
 </main>
 
 <nav class="bottom">
-  <button class="tabbtn" data-tab="today"><i data-lucide="circle-check-big"></i><span>Aujourd'hui</span></button>
+  <button class="tabbtn" data-tab="learn"><i data-lucide="book-open"></i><span>Apprendre</span></button>
+  <button class="tabbtn" data-tab="rev"><i data-lucide="repeat"></i><span>Réviser</span></button>
+  <button class="tabbtn" data-tab="read"><i data-lucide="book-open-text"></i><span>Lecture</span></button>
   <button class="tabbtn" data-tab="cal"><i data-lucide="calendar-days"></i><span>Calendrier</span></button>
-  <button class="tabbtn" data-tab="set"><i data-lucide="settings"></i><span>Réglages</span></button>
 </nav>
 
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
