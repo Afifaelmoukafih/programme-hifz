@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header class="top">
@@ -22,6 +22,12 @@
     <span id="streak" class="streak"></span>
     <button class="gear" id="open-set" aria-label="Réglages"><i data-lucide="settings"></i></button>
   </div>
+  <nav class="toptabs">
+    <button class="tabbtn" data-tab="learn"><i data-lucide="book-open"></i><span>Apprentissage</span></button>
+    <button class="tabbtn" data-tab="rev"><i data-lucide="repeat"></i><span>Révision</span></button>
+    <button class="tabbtn" data-tab="read"><i data-lucide="book-open-text"></i><span>Lecture</span></button>
+    <button class="tabbtn" data-tab="cal"><i data-lucide="calendar-days"></i><span>Calendrier</span></button>
+  </nav>
 </header>
 
 <!-- ===== APPRENDRE ===== -->
@@ -228,16 +234,11 @@
   </section>
 </main>
 
-<nav class="bottom">
-  <button class="tabbtn" data-tab="learn"><i data-lucide="book-open"></i><span>Apprendre</span></button>
-  <button class="tabbtn" data-tab="rev"><i data-lucide="repeat"></i><span>Réviser</span></button>
-  <button class="tabbtn" data-tab="read"><i data-lucide="book-open-text"></i><span>Lecture</span></button>
-  <button class="tabbtn" data-tab="cal"><i data-lucide="calendar-days"></i><span>Calendrier</span></button>
-</nav>
+
 
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <script src="data.js?v=6"></script>
 <script src="plan.js?v=6"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

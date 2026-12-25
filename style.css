@@ -248,3 +248,12 @@ h4.sub{margin:16px 0 4px;color:var(--green);font-size:15px}
 .dot.cls{background:#2c5d8f}
 .c-cls{background:#2c5d8f;border-radius:50%!important}
 #cal-detail .card.cls{margin:10px 0 0;box-shadow:none}
+
+/* --- v4 : onglets en haut --- */
+body{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:10;flex-wrap:wrap;padding-bottom:10px}
+.top h1{flex:1}
+.toptabs{flex-basis:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:12px;background:rgba(0,0,0,.15);padding:4px;border-radius:14px}
+.toptabs .tabbtn{border:0;background:none;border-radius:10px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:rgba(255,255,255,.85);font-weight:600}
+.toptabs .tabbtn svg{width:20px;height:20px}
+.toptabs .tabbtn.active{background:#fff;color:var(--green);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
