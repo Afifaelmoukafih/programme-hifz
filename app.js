@@ -165,7 +165,7 @@ async function renderVerses(tasks) {
   const r = records[d], ticked = {};
   vs.forEach(v => { ticked[v.k] = !!(r && ((r.v && r.v[v.k]) || (r.done.n && !r.v))); }); // « Toute la portion » coche tous les versets
   const nb = vs.filter(v => ticked[v.k]).length;
-  dayBar('learn-daybar', nb / vs.length, `encore ${vs.length - nb} verset${vs.length - nb > 1 ? 's' : ''} sur ${vs.length}`);
+  dayBar('learn-daybar', nb / vs.length, `encore ${vs.length - nb} verset${vs.length - nb > 1 ? 's' : ''} à apprendre`);
   box.innerHTML = vs.map(v => `<button class="verse ${ticked[v.k] ? 'on' : ''}" data-k="${v.k}"><i data-lucide="${ticked[v.k] ? 'square-check-big' : 'square'}"></i><span class="v-n">${v.k.split(':')[1]}</span><span class="v-t" dir="rtl" lang="ar">${v.t}</span></button>`).join('');
   box.querySelectorAll('.verse').forEach(b => b.onclick = () => {
     records[d] = records[d] || { tasks, done: {} };
