@@ -60,13 +60,17 @@ function taskText(k, t) {
   if (k === 'f') return `Juz ${t.juz} en entier<small>${pagesText(t.pages)} · ${esc(surahLabel(t.pages))}</small>`;
   return `${pagesText(t.pages)}<small>${esc(surahLabel(t.pages))} · ${plural(t.pages.length, 'page')}</small>`;
 }
+// gros bouton bien visible pour cocher une tâche
+function doneBtn(on, attr, label = 'C\'est fait') {
+  return `<button class="check big-check ${on ? 'on' : ''}" ${attr}><i data-lucide="${on ? 'square-check-big' : 'square'}"></i><span>${on ? 'Fait, MachaAllah' : label}</span>${on ? '<small>toucher pour annuler</small>' : ''}</button>`;
+}
 function tasksHtml(tasks, done, editable, keys) {
   if (tasks.end) return '<p class="end">MachaAllah, tu as terminé tout le programme. Qu\'Allah le garde dans ton cœur.</p>';
   keys = (keys || ['n', 's', 'm', 'f']).filter(k => tasks[k]);
   return keys.map(k => `<div class="task ${TASK[k].cls} ${done && done[k] ? 'ok' : ''}">
       <span class="t-ic"><i data-lucide="${TASK[k].icon}"></i></span>
       <div class="t-body"><b>${TASK[k].t}</b><em>${TASK[k].d}</em><p>${taskText(k, tasks[k])}</p></div>
-      ${editable ? `<button class="check" data-k="${k}" aria-label="Cocher"><i data-lucide="${done && done[k] ? 'check' : 'circle'}"></i></button>` :
+      ${editable ? doneBtn(done && done[k], `data-k="${k}"`) :
         (done && done[k] ? '<span class="check static"><i data-lucide="check"></i></span>' : '')}
     </div>`).join('');
 }
@@ -112,7 +116,8 @@ function classHtml(d, editable) {
   if (c.rev.length) body += `<p class="cls-rev">Si elle te demande plus : ce que tu as révisé (${pagesText(c.rev).replace(/^P/, 'p')}).</p>`;
   return `<section class="card cls ${done ? 'ok' : ''}">
     <div class="cls-head"><span class="t-ic"><i data-lucide="landmark"></i></span><div><b>Cours à la mosquée</b><em>À réciter à ta prof aujourd'hui</em></div>
-    ${editable ? `<button class="check" id="cls-check" aria-label="Cocher"><i data-lucide="${done ? 'check' : 'circle'}"></i></button>` : (done ? '<span class="check static"><i data-lucide="check"></i></span>' : '')}</div>
+    ${!editable && done ? '<span class="check static"><i data-lucide="check"></i></span>' : ''}</div>
+    ${editable ? doneBtn(done, 'id="cls-check"', 'J\'ai récité à ma prof') : ''}
     ${body}
     <p class="cls-rev"><b>Ce soir, après la mosquée :</b> ta portion et tes révisions du jour, comme d'habitude.</p>
     ${editable && done ? '<p class="bravo">MachaAllah ! Note les remarques de ta prof et retravaille-les cette semaine.</p>' : ''}
