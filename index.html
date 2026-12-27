@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header class="top">
@@ -40,6 +40,14 @@
       <div id="learn-tasks"></div>
       <div id="learn-msg"></div>
     </section>
+    <section class="card">
+      <h3>Ma progression dans le Coran</h3>
+      <div class="bar"><div class="bar-in" id="bar"></div></div>
+      <p class="bar-txt"><b id="pages-done">0</b> <span id="pages-word">page</span> sur 604 · <b id="pct">0 %</b></p>
+      <div class="frise" id="frise"></div>
+      <p class="frise-legend"><span><i class="fl-done"></i>appris</span><span><i class="fl-part"></i>en cours</span><span><i class="fl-todo"></i>à apprendre</span></p>
+      <div class="stats" id="stats"></div>
+    </section>
     <details class="card tips">
       <summary><i data-lucide="lightbulb"></i> Comment bien apprendre ma portion</summary>
       <ol>
@@ -52,14 +60,6 @@
       </ol>
       <p class="muted small">Le meilleur moment : après Fajr, l'esprit est frais. Toujours le même mushaf, pour garder l'image des pages en tête.</p>
     </details>
-    <section class="card">
-      <h3>Ma progression</h3>
-      <div class="bar"><div class="bar-in" id="bar"></div></div>
-      <p class="bar-txt"><b id="pages-done">0</b> <span id="pages-word">page</span> sur 604 · <b id="pct">0 %</b></p>
-      <div class="frise" id="frise"></div>
-      <p class="frise-legend"><span><i class="fl-done"></i>appris</span><span><i class="fl-part"></i>en cours</span><span><i class="fl-todo"></i>à apprendre</span></p>
-      <div class="stats" id="stats"></div>
-    </section>
     <section class="card">
       <h3>Mes prochaines portions</h3>
       <div id="next-learn"></div>
@@ -239,6 +239,6 @@
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <script src="data.js?v=6"></script>
 <script src="plan.js?v=6"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

@@ -84,6 +84,7 @@ function bindChecks(box, tasks, after) {
   box.querySelectorAll('.check').forEach(b => b.onclick = () => {
     records[d] = records[d] || { tasks, done: {} };
     records[d].done[b.dataset.k] = !records[d].done[b.dataset.k];
+    if (b.dataset.k === 'n') delete records[d].v;
     if (!Object.values(records[d].done).some(Boolean)) delete records[d]; // rien de coché : le jour reste libre
     saveAll(); after(); renderStreak(); lucide.createIcons();
     if (navigator.vibrate && records[d] && records[d].done[b.dataset.k]) navigator.vibrate(40);
@@ -132,6 +133,52 @@ function renderClass() {
   $('rev-class').innerHTML = isClassDay(tom) && tom > cfg.start ? `<p class="cls-tip"><i data-lucide="landmark"></i><span><b>Demain, cours à la mosquée.</b> Récite une fois en entier ce que tu as appris cette semaine, comme devant ta prof.</span></p>` : '';
 }
 
+/* ---------- Versets de la portion (texte du mushaf de Médine, ligne par ligne) ---------- */
+const pageCache = JSON.parse(localStorage.getItem('pageVerses') || '{}');
+async function versesOfPage(p) {
+  if (pageCache[p]) return pageCache[p];
+  const r = await fetch(`https://api.quran.com/api/v4/verses/by_page/${p}?words=true&word_fields=text_uthmani,line_number,page_number&per_page=50`);
+  const j = await r.json();
+  const out = j.verses.map(v => {
+    const ws = v.words, last = ws[ws.length - 1];
+    return { k: v.verse_key, p2: last.page_number, l2: last.line_number, t: ws.filter(w => w.char_type_name === 'word').map(w => w.text_uthmani).join(' ') };
+  });
+  pageCache[p] = out;
+  try { localStorage.setItem('pageVerses', JSON.stringify(pageCache)); } catch (e) {}
+  return out;
+}
+// un verset fait partie de la portion si sa fin tombe dans les lignes de la portion
+async function versesOfPortion(parts) {
+  const res = [];
+  for (const x of parts) {
+    const vs = [...(x.l1 === 1 && x.p > 1 ? await versesOfPage(x.p - 1) : []), ...await versesOfPage(x.p)];
+    vs.forEach(v => { if (v.p2 === x.p && v.l2 >= x.l1 && v.l2 <= x.l2 && !res.some(y => y.k === v.k)) res.push(v); });
+  }
+  return res;
+}
+async function renderVerses(tasks) {
+  const d = todayStr(), box = $('verses'); if (!box) return;
+  let vs;
+  try { vs = await versesOfPortion(tasks.n.parts); } catch (e) { box.innerHTML = '<p class="hint">Les versets s\'afficheront quand tu auras internet.</p>'; return; }
+  if (!vs.length) { box.innerHTML = ''; return; }
+  const r = records[d], ticked = {};
+  vs.forEach(v => { ticked[v.k] = !!(r && ((r.v && r.v[v.k]) || (r.done.n && !r.v))); }); // « Toute la portion » coche tous les versets
+  const nb = vs.filter(v => ticked[v.k]).length;
+  box.innerHTML = `<div class="v-prog"><div class="bar"><div class="bar-in" style="width:${Math.max(3, nb / vs.length * 100)}%"></div></div><span><b>${nb}</b> / ${vs.length} versets appris</span></div>` +
+    vs.map(v => `<button class="verse ${ticked[v.k] ? 'on' : ''}" data-k="${v.k}"><i data-lucide="${ticked[v.k] ? 'square-check-big' : 'square'}"></i><span class="v-n">${v.k.split(':')[1]}</span><span class="v-t" dir="rtl" lang="ar">${v.t}</span></button>`).join('');
+  box.querySelectorAll('.verse').forEach(b => b.onclick = () => {
+    records[d] = records[d] || { tasks, done: {} };
+    const rr = records[d]; if (!rr.v) { rr.v = {}; vs.forEach(v => { rr.v[v.k] = ticked[v.k]; }); }
+    rr.v[b.dataset.k] = !rr.v[b.dataset.k];
+    const all = vs.every(v => rr.v[v.k]);
+    rr.done.n = all;   // tous les versets cochés = portion apprise
+    if (!Object.values(rr.done).some(Boolean) && !Object.values(rr.v).some(Boolean)) delete records[d];
+    saveAll(); renderLearn(); renderStreak();
+    if (navigator.vibrate && rr.v[b.dataset.k]) navigator.vibrate(30);
+  });
+  lucide.createIcons();
+}
+
 /* ---------- APPRENDRE ---------- */
 function renderLearn() {
   const d = todayStr(); $('learn-date').textContent = fmt(d);
@@ -141,7 +188,11 @@ function renderLearn() {
     const tasks = todayTasks(), done = (records[d] && records[d].done) || {};
     if (tasks.n) {
       $('learn-tasks').innerHTML = tasksHtml(tasks, done, true, ['n']);
+      // les versets de la portion, à cocher un par un, juste avant le bouton « C'est fait »
+      $('learn-tasks').querySelector('.big-check').insertAdjacentHTML('beforebegin', '<div id="verses" class="verses"><p class="hint">Chargement des versets…</p></div>');
+      $('learn-tasks').querySelector('.big-check span').textContent = done.n ? 'Fait, MachaAllah' : 'Toute la portion est apprise';
       bindChecks($('learn-tasks'), tasks, renderLearn);
+      renderVerses(tasks);
       $('learn-msg').innerHTML = done.n ? '<p class="bravo">MachaAllah, ta portion est apprise ! Pense à la réciter dans ta prière.</p>' : '';
     } else if (tasks.f || tasks.end) {
       $('learn-tasks').innerHTML = tasks.end ? tasksHtml(tasks) : '<p class="bravo">Tout est appris, MachaAllah ! Tu es dans le mois de révision complète : va dans l\'onglet Réviser.</p>';

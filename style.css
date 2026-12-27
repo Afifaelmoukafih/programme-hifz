@@ -266,3 +266,15 @@ body{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .big-check.on,.task.ok .big-check{background:var(--c);color:#fff}
 .card.cls .big-check{margin-top:12px}
 .big-check{flex-wrap:wrap;row-gap:2px}.big-check small{flex-basis:100%;text-align:center}
+
+/* --- v6 : versets du jour à cocher --- */
+.verses{flex-basis:100%;margin-top:6px}
+.v-prog{display:flex;align-items:center;gap:10px;margin:4px 0 8px}
+.v-prog .bar{flex:1;height:12px}
+.v-prog span{font-size:13px;color:var(--muted);white-space:nowrap}
+.verse{width:100%;display:flex;align-items:flex-start;gap:10px;text-align:right;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;margin-top:6px;color:var(--ink)}
+.verse svg{width:24px;height:24px;color:var(--green);flex:none;margin-top:4px}
+.verse .v-n{flex:none;min-width:26px;height:26px;border-radius:50%;background:var(--beige);color:var(--green);font-size:12px;font-weight:700;display:grid;place-items:center;margin-top:3px}
+.verse .v-t{flex:1;font-family:Amiri,serif;font-size:21px;line-height:1.9}
+.verse.on{background:#eaf4ee;border-color:#cfe5da}
+.verse.on .v-t{color:#5d7a6c}
