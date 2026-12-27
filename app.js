@@ -13,8 +13,8 @@ const MES_PASSAGES = [
 const DEF = { mode: 'rythme', months: 24, lines: 8, start: todayStr(), days: [0, 1, 2, 3, 4, 5, 6], direction: 'fatiha', classDay: 2, startAt: { s: 1, a: 70 }, known: [], passages: MES_PASSAGES.map(x => ({ ...x, a2: x.a2 || ayahCount(x.s) })), cycle: 10 };
 let records = JSON.parse(localStorage.getItem('records') || '{}');
 // ancienne version sans versets : on repart des réglages préremplis (ou on ajoute les passages si des jours sont déjà cochés)
-if (cfg && !cfg.startAt) { if (!Object.keys(records).length) cfg = null; else cfg.startAt = { s: 1, a: 1 }; }
-if (cfg && !cfg.passages) { if (Object.keys(records).length) cfg.passages = DEF.passages; else cfg = null; }
+if (cfg && !cfg.startAt) cfg.startAt = DEF.startAt;
+if (cfg && !cfg.passages) cfg.passages = DEF.passages;
 // Lecture : pages lues de la khatma en cours, journal par jour, khatmas finies
 let classes = JSON.parse(localStorage.getItem('classes') || '{}'); // jours de cours où j'ai récité à la prof
 let reading = JSON.parse(localStorage.getItem('reading') || 'null') || { perDay: 20, read: [], log: {}, khatms: [], started: todayStr(), day: null };
@@ -85,6 +85,7 @@ function bindChecks(box, tasks, after) {
     records[d] = records[d] || { tasks, done: {} };
     records[d].done[b.dataset.k] = !records[d].done[b.dataset.k];
     if (b.dataset.k === 'n') delete records[d].v;
+    if (records[d].pg) delete records[d].pg[b.dataset.k];
     if (!Object.values(records[d].done).some(Boolean)) delete records[d]; // rien de coché : le jour reste libre
     saveAll(); after(); renderStreak(); lucide.createIcons();
     if (navigator.vibrate && records[d] && records[d].done[b.dataset.k]) navigator.vibrate(40);
@@ -164,8 +165,8 @@ async function renderVerses(tasks) {
   const r = records[d], ticked = {};
   vs.forEach(v => { ticked[v.k] = !!(r && ((r.v && r.v[v.k]) || (r.done.n && !r.v))); }); // « Toute la portion » coche tous les versets
   const nb = vs.filter(v => ticked[v.k]).length;
-  box.innerHTML = `<div class="v-prog"><div class="bar"><div class="bar-in" style="width:${Math.max(3, nb / vs.length * 100)}%"></div></div><span><b>${nb}</b> / ${vs.length} versets appris</span></div>` +
-    vs.map(v => `<button class="verse ${ticked[v.k] ? 'on' : ''}" data-k="${v.k}"><i data-lucide="${ticked[v.k] ? 'square-check-big' : 'square'}"></i><span class="v-n">${v.k.split(':')[1]}</span><span class="v-t" dir="rtl" lang="ar">${v.t}</span></button>`).join('');
+  dayBar('learn-daybar', nb / vs.length, `encore ${vs.length - nb} verset${vs.length - nb > 1 ? 's' : ''} sur ${vs.length}`);
+  box.innerHTML = vs.map(v => `<button class="verse ${ticked[v.k] ? 'on' : ''}" data-k="${v.k}"><i data-lucide="${ticked[v.k] ? 'square-check-big' : 'square'}"></i><span class="v-n">${v.k.split(':')[1]}</span><span class="v-t" dir="rtl" lang="ar">${v.t}</span></button>`).join('');
   box.querySelectorAll('.verse').forEach(b => b.onclick = () => {
     records[d] = records[d] || { tasks, done: {} };
     const rr = records[d]; if (!rr.v) { rr.v = {}; vs.forEach(v => { rr.v[v.k] = ticked[v.k]; }); }
@@ -177,6 +178,21 @@ async function renderVerses(tasks) {
     if (navigator.vibrate && rr.v[b.dataset.k]) navigator.vibrate(30);
   });
   lucide.createIcons();
+}
+
+// « Al-Baqara 70 à 76 » : ce qu'il y a sur une page du mushaf
+function pageLabel(p) {
+  const [a, b] = pageRange(p), sa = surahOfGlobal(a), sb = surahOfGlobal(b);
+  const va = a - MUSHAF.surahStart[sa], vb = b - MUSHAF.surahStart[sb], nm = i => MUSHAF.surahs[i][0];
+  return sa === sb ? `${nm(sa)} ${va} à ${vb}` : `${nm(sa)} ${va} → ${nm(sb)} ${vb}`;
+}
+function pageRow(p, on, attr) {
+  return `<button class="verse prow ${on ? 'on' : ''}" ${attr}><i data-lucide="${on ? 'square-check-big' : 'square'}"></i><span class="pr-p">Page ${p}</span><span class="pr-s">${esc(pageLabel(p))}</span></button>`;
+}
+// barre « aujourd'hui » en pourcentage, en bas de chaque onglet
+function dayBar(id, f, rest) {
+  const pct = Math.round(f * 100);
+  $(id).innerHTML = `<div class="db-top"><b>Aujourd'hui : ${pct} %</b><span>${pct >= 100 ? 'terminé, MachaAllah' : rest}</span></div><div class="bar"><div class="bar-in" style="width:${Math.max(2, pct)}%"></div></div>`;
 }
 
 /* ---------- APPRENDRE ---------- */
@@ -192,6 +208,7 @@ function renderLearn() {
       $('learn-tasks').querySelector('.big-check').insertAdjacentHTML('beforebegin', '<div id="verses" class="verses"><p class="hint">Chargement des versets…</p></div>');
       $('learn-tasks').querySelector('.big-check span').textContent = done.n ? 'Fait, MachaAllah' : 'Toute la portion est apprise';
       bindChecks($('learn-tasks'), tasks, renderLearn);
+      dayBar('learn-daybar', done.n ? 1 : 0, 'coche tes versets au fur et à mesure');
       renderVerses(tasks);
       $('learn-msg').innerHTML = done.n ? '<p class="bravo">MachaAllah, ta portion est apprise ! Pense à la réciter dans ta prière.</p>' : '';
     } else if (tasks.f || tasks.end) {
@@ -202,6 +219,7 @@ function renderLearn() {
       $('learn-msg').innerHTML = '';
     }
   }
+  if (!(todayTasks().n) || notStarted()) $('learn-daybar').innerHTML = '';
   renderClass(); renderProgress(); renderNextLearn();
 }
 function renderProgress() {
@@ -264,8 +282,30 @@ function renderRev() {
     const keys = ['s', 'm', 'f'].filter(k => tasks[k]), nb = keys.filter(k => done[k]).length;
     if (tasks.end) $('rev-tasks').innerHTML = tasksHtml(tasks);
     else if (!keys.length) $('rev-tasks').innerHTML = '<p class="rest">Rien à réviser pour l\'instant : apprends ta première portion, elle viendra ici dès demain.</p>';
-    else { $('rev-tasks').innerHTML = tasksHtml(tasks, done, true, ['s', 'm', 'f']); bindChecks($('rev-tasks'), tasks, renderRev); }
+    else {
+      $('rev-tasks').innerHTML = tasksHtml(tasks, done, true, ['s', 'm', 'f']);
+      const pg = (records[d] && records[d].pg) || {};
+      const isOn = (k, p) => !!(done[k] || (pg[k] && pg[k][p]));
+      $('rev-tasks').querySelectorAll('.big-check').forEach(btn => {
+        const k = btn.dataset.k;
+        btn.insertAdjacentHTML('beforebegin', `<div class="verses">${tasks[k].pages.map(p => pageRow(p, isOn(k, p), `data-rk="${k}" data-p="${p}"`)).join('')}</div>`);
+        btn.querySelector('span').textContent = done[k] ? 'Fait, MachaAllah' : 'Tout est révisé';
+      });
+      $('rev-tasks').querySelectorAll('.prow').forEach(b => b.onclick = () => {
+        const k = b.dataset.rk, p = +b.dataset.p;
+        records[d] = records[d] || { tasks, done: {} };
+        const r = records[d]; r.pg = r.pg || {};
+        if (!r.pg[k]) { r.pg[k] = {}; tasks[k].pages.forEach(x => { r.pg[k][x] = !!r.done[k]; }); }
+        r.pg[k][p] = !r.pg[k][p];
+        r.done[k] = tasks[k].pages.every(x => r.pg[k][x]);
+        saveAll(); renderRev(); renderStreak(); lucide.createIcons();
+      });
+      bindChecks($('rev-tasks'), tasks, renderRev);
+    }
     $('rev-ring').innerHTML = keys.length ? ring(nb / keys.length, `${nb}/${keys.length}`, '#b8892d') : '';
+    const pg = (records[d] && records[d].pg) || {}, allP = keys.reduce((a, k) => a + tasks[k].pages.length, 0);
+    const doneP = keys.reduce((a, k) => a + tasks[k].pages.filter(p => done[k] || (pg[k] && pg[k][p])).length, 0);
+    if (keys.length) dayBar('rev-daybar', doneP / allP, `encore ${allP - doneP} page${allP - doneP > 1 ? 's' : ''} à réviser`); else $('rev-daybar').innerHTML = '';
     $('rev-msg').innerHTML = keys.length && nb === keys.length ? '<p class="bravo">MachaAllah, tes révisions sont faites !</p>' : '';
   }
   renderClass(); renderCycle(); renderFresh();
@@ -326,7 +366,7 @@ function renderRead() {
     $('read-msg').innerHTML = `<p class="bravo">MachaAllah, tu as terminé ta khatma ! Qu'Allah l'accepte.</p><button class="big" id="new-khatm">Commencer une nouvelle khatma</button>`;
     $('new-khatm').onclick = () => { reading.khatms.push({ start: reading.started, end: todayStr() }); reading.read = []; reading.started = todayStr(); reading.day = null; saveAll(); renderRead(); };
   } else {
-    $('read-pages').innerHTML = pages.map(p => `<button class="rp ${set.has(p) ? 'on' : ''}" data-p="${p}"><b>${p}</b><small>${esc(MUSHAF.surahs[surahsOfPage(p)[0]][0])}</small></button>`).join('') +
+    $('read-pages').innerHTML = pages.map(p => pageRow(p, set.has(p), `data-p="${p}"`).replace('class="verse prow', 'class="verse prow rp')).join('') +
       `<button class="rp all" id="read-all">${nb === pages.length ? 'Tout décocher' : 'Tout cocher'}</button>`;
     $('read-pages').querySelectorAll('.rp[data-p]').forEach(b => b.onclick = () => { toggleRead(+b.dataset.p); renderRead(); });
     $('read-all').onclick = () => { const all = nb === pages.length; pages.forEach(p => { if (all === set.has(p)) toggleRead(p); }); renderRead(); };
@@ -334,6 +374,7 @@ function renderRead() {
     const more = $('read-more'); if (more) more.onclick = () => { reading.day.pages.push(...nextUnread(reading.perDay, reading.day.pages)); saveAll(); renderRead(); };
   }
   $('read-ring').innerHTML = ring(pages.length ? nb / pages.length : 1, `${nb}/${pages.length}`, '#8a4f9e');
+  if (pages.length) dayBar('read-daybar', nb / pages.length, `encore ${pages.length - nb} page${pages.length - nb > 1 ? 's' : ''} à lire`); else $('read-daybar').innerHTML = '';
   const done = reading.read.length, pct = Math.floor(done / TOTAL_PAGES * 1000) / 10;
   $('khatm-num').textContent = `n° ${reading.khatms.length + 1}`;
   $('read-bar').style.width = Math.max(pct, 0.6) + '%';
@@ -573,4 +614,6 @@ $('import').onchange = async e => {
 
 /* ---------- Démarrage ---------- */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-show(cfg ? 'learn' : 'set');
+// pas encore de programme : on le prépare tout de suite, sans passer par les réglages
+if (!cfg) { const c = JSON.parse(JSON.stringify(DEF)); records = finalize(c); cfg = c; saveAll(); }
+show('learn');

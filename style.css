@@ -278,3 +278,30 @@ body{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .verse .v-t{flex:1;font-family:Amiri,serif;font-size:21px;line-height:1.9}
 .verse.on{background:#eaf4ee;border-color:#cfe5da}
 .verse.on .v-t{color:#5d7a6c}
+
+/* --- v7 : barre du jour en % --- */
+.daybar:empty{display:none}
+.daybar{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.db-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:8px}
+.db-top b{font-size:17px;color:var(--green)}
+.db-top span{font-size:13px;color:var(--muted);text-align:right}
+.daybar .bar{height:14px}
+#rev-daybar .bar-in{background:linear-gradient(90deg,#d0a54a,var(--c-s))}
+#rev-daybar b{color:var(--c-s)}
+#read-daybar .bar-in{background:linear-gradient(90deg,#a874ba,var(--c-r))}
+#read-daybar b{color:var(--c-r)}
+
+/* --- v8 : une case par page (révision, lecture) --- */
+.prow{align-items:center;text-align:left;padding:11px 12px}
+.prow svg{margin-top:0}
+.prow .pr-p{font-weight:700;min-width:70px}
+.prow .pr-s{flex:1;color:var(--muted);font-size:13px}
+.task.k-s .prow svg{color:var(--c-s)} .task.k-m .prow svg{color:var(--c-m)} .task.k-f .prow svg{color:var(--c-f)}
+.task.k-s .prow.on{background:#fbf3e0;border-color:#efdcae}
+.task.k-m .prow.on{background:#eceff8;border-color:#d3d9ee}
+.read-pages{display:flex;flex-direction:column;gap:0}
+.read-pages .rp{border-radius:12px}
+.read-pages .rp svg{color:var(--c-r)}
+.read-pages .rp.on{background:#f4ecf7;border-color:#e2cfe9;color:var(--ink)}
+.read-pages .rp.all{margin-top:8px;justify-content:center;border:2px solid var(--c-r);color:var(--c-r);font-weight:700}
+.read-pages .rp{flex-direction:row;align-items:center;gap:10px;padding:11px 12px;margin-top:6px}.read-pages .rp.all{flex-direction:row}
