@@ -305,3 +305,35 @@ body{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .read-pages .rp.on{background:#f4ecf7;border-color:#e2cfe9;color:var(--ink)}
 .read-pages .rp.all{margin-top:8px;justify-content:center;border:2px solid var(--c-r);color:var(--c-r);font-weight:700}
 .read-pages .rp{flex-direction:row;align-items:center;gap:10px;padding:11px 12px;margin-top:6px}.read-pages .rp.all{flex-direction:row}
+
+/* --- v9 : Révision = liste de mes sourates --- */
+.daybar.dtop{margin:12px 0 4px;padding-top:0;border-top:0}
+.db-sub{font-size:12px;color:var(--muted);margin-top:6px}
+#rev-daybar .bar-in{background:linear-gradient(90deg,#d0a54a,var(--c-s))}
+#rev-daybar b{color:var(--c-s)}
+.slist{margin-top:6px}
+.srow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 8px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px 10px;margin-top:6px}
+.srow.on{background:#fbf3e0;border-color:#efdcae}
+.s-check{width:44px;height:44px;border:0;background:none;color:var(--c-s);display:grid;place-items:center}
+.s-check svg{width:28px;height:28px}
+.s-main{border:0;background:none;text-align:left;padding:4px 0;color:var(--ink);display:flex;flex-direction:column;gap:2px}
+.s-name{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.s-name .ar{font-family:Amiri,serif;font-size:19px;color:var(--green)}
+.s-main small{color:var(--muted);font-size:12px}
+.age{font-size:11px;font-weight:700;align-self:flex-start;border-radius:20px;padding:1px 8px;margin-top:2px}
+.age.ok{background:#e3f1e8;color:#2e7a52}.age.mid{background:#fbefd2;color:#9a6c12}.age.old{background:#f9e1dc;color:#b04a35}
+.s-chev{width:18px;height:18px;color:var(--muted);transition:transform .2s}
+.srow.open .s-chev{transform:rotate(180deg)}
+.vgrid{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;padding:6px 0 2px}
+.vb{height:40px;border-radius:10px;border:1.5px solid #e6d3a3;background:#fff;color:var(--ink);font-weight:700}
+.vb.on{background:var(--c-s);border-color:var(--c-s);color:#fff}
+/* Apprentissage : ce que j'ai appris */
+.cur-s{background:#f2f7f4;border-radius:12px;padding:12px;margin-bottom:12px}
+.cur-s .ar{font-family:Amiri,serif;font-size:20px;color:var(--green)}
+.cur-s .bar{margin-top:8px}
+.chips-s{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip-s{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:5px 10px;font-size:13px;font-weight:600}
+.chip-s svg{width:15px;height:15px}
+.chip-s.full{background:#e3f1e8;color:#2e7a52}
+.chip-s.part{background:#fbefd2;color:#9a6c12}
+.chip-s small{font-weight:400;opacity:.9}

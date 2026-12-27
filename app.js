@@ -18,8 +18,11 @@ if (cfg && !cfg.passages) cfg.passages = DEF.passages;
 // Lecture : pages lues de la khatma en cours, journal par jour, khatmas finies
 let classes = JSON.parse(localStorage.getItem('classes') || '{}'); // jours de cours où j'ai récité à la prof
 let reading = JSON.parse(localStorage.getItem('reading') || 'null') || { perDay: 20, read: [], log: {}, khatms: [], started: todayStr(), day: null };
-let simCache = null, calMonth = null, selDate = null;
-const saveAll = () => { localStorage.setItem('classes', JSON.stringify(classes)); if (cfg) localStorage.setItem('cfg', JSON.stringify(cfg)); localStorage.setItem('records', JSON.stringify(records)); localStorage.setItem('reading', JSON.stringify(reading)); simCache = null; };
+// révisions libres : par sourate (dernière révision, cases du jour, tour de révision)
+let revlog = JSON.parse(localStorage.getItem('revlog') || 'null') || { last: {}, prev: {}, day: {}, tour: { start: todayStr(), done: null, n: 0 } };
+let learnedV = JSON.parse(localStorage.getItem('learnedV') || '{}'); // versets appris avec le programme, ex. « 2:70 »
+let simCache = null, openS = null, calMonth = null, selDate = null;
+const saveAll = () => { localStorage.setItem('classes', JSON.stringify(classes)); localStorage.setItem('revlog', JSON.stringify(revlog)); localStorage.setItem('learnedV', JSON.stringify(learnedV)); if (cfg) localStorage.setItem('cfg', JSON.stringify(cfg)); localStorage.setItem('records', JSON.stringify(records)); localStorage.setItem('reading', JSON.stringify(reading)); simCache = null; };
 const fmt = (s, o = { weekday: 'long', day: 'numeric', month: 'long' }) => parse(s).toLocaleDateString('fr-FR', o);
 const fmtLong = s => fmt(s, { day: 'numeric', month: 'long', year: 'numeric' });
 const fmtShort = s => fmt(s, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -100,9 +103,10 @@ function dayTasksOf(d) { return records[d] ? { tasks: records[d].tasks, done: re
 function classContent(d) {
   const parts = [], rev = new Set();
   for (let k = 6; k >= 1; k--) {
-    const x = dayTasksOf(addDays(d, -k)); if (!x) continue;
+    const dd = addDays(d, -k); Object.keys(revlog.day[dd] || {}).forEach(su => { if (revlog.day[dd][su].all) rev.add(+su); });
+    const x = dayTasksOf(dd); if (!x) continue;
     if (x.tasks.n && x.done.n) parts.push(...x.tasks.n.parts);
-    ['s', 'm'].forEach(t => { if (x.tasks[t] && x.done[t]) x.tasks[t].pages.forEach(p => rev.add(p)); });
+
   }
   return { parts, rev: [...rev].sort((a, b) => a - b) };
 }
@@ -115,7 +119,7 @@ function classHtml(d, editable) {
   const c = classContent(d), done = classes[d];
   let body = c.parts.length ? `<p class="cls-what"><b>Ce que tu as appris cette semaine</b><br>${learnedText(c.parts)}</p>`
     : '<p class="cls-what">Pas encore de nouveau cette semaine : récite à ta prof ce que tu as révisé.</p>';
-  if (c.rev.length) body += `<p class="cls-rev">Si elle te demande plus : ce que tu as révisé (${pagesText(c.rev).replace(/^P/, 'p')}).</p>`;
+  if (c.rev.length) body += `<p class="cls-rev">Si elle te demande plus : ce que tu as révisé (${esc(c.rev.map(su => MUSHAF.surahs[su][0]).join(', '))}).</p>`;
   return `<section class="card cls ${done ? 'ok' : ''}">
     <div class="cls-head"><span class="t-ic"><i data-lucide="landmark"></i></span><div><b>Cours à la mosquée</b><em>À réciter à ta prof aujourd'hui</em></div>
     ${!editable && done ? '<span class="check static"><i data-lucide="check"></i></span>' : ''}</div>
@@ -164,6 +168,9 @@ async function renderVerses(tasks) {
   if (!vs.length) { box.innerHTML = ''; return; }
   const r = records[d], ticked = {};
   vs.forEach(v => { ticked[v.k] = !!(r && ((r.v && r.v[v.k]) || (r.done.n && !r.v))); }); // « Toute la portion » coche tous les versets
+  vs.forEach(v => { if (ticked[v.k]) learnedV[v.k] = true; else delete learnedV[v.k]; });
+  localStorage.setItem('learnedV', JSON.stringify(learnedV));
+  renderLearned(); lucide.createIcons();
   const nb = vs.filter(v => ticked[v.k]).length;
   dayBar('learn-daybar', nb / vs.length, `encore ${vs.length - nb} verset${vs.length - nb > 1 ? 's' : ''} à apprendre`);
   box.innerHTML = vs.map(v => `<button class="verse ${ticked[v.k] ? 'on' : ''}" data-k="${v.k}"><i data-lucide="${ticked[v.k] ? 'square-check-big' : 'square'}"></i><span class="v-n">${v.k.split(':')[1]}</span><span class="v-t" dir="rtl" lang="ar">${v.t}</span></button>`).join('');
@@ -220,7 +227,7 @@ function renderLearn() {
     }
   }
   if (!(todayTasks().n) || notStarted()) $('learn-daybar').innerHTML = '';
-  renderClass(); renderProgress(); renderNextLearn();
+  renderClass(); renderProgress(); renderLearned(); renderNextLearn();
 }
 function renderProgress() {
   const o = ord(), st = stateFrom(records, addDays(todayStr(), 1));
@@ -261,9 +268,10 @@ function neededL() {
   const from = records[todayStr()] ? addDays(todayStr(), 1) : todayStr();
   return linesPerDayFor(cfg, totalLines(o.seq) - st.learned, from);
 }
+function dayComplete(d) { const r = records[d]; return !!(r && (!r.tasks.n || r.done.n) && revDone(d)); }
 function streak() {
   let d = todayStr(), n = 0;
-  const ok = x => records[x] && isComplete(records[x].tasks, records[x].done);
+  const ok = dayComplete;
   if (!ok(d)) d = addDays(d, -1);
   while (ok(d)) { n++; d = addDays(d, -1); }
   return n;
@@ -273,71 +281,108 @@ function renderStreak() {
   $('streak').innerHTML = s ? `<i data-lucide="flame"></i> ${s} j` : '';
 }
 
-/* ---------- RÉVISER ---------- */
+/* ---------- Ce que je sais, verset par verset ---------- */
+function knownAyahs() { // sourate (0 = Al-Fatiha) -> [numéros des versets sus]
+  const g = new Set(), addPage = p => { const [a, b] = pageRange(p); for (let x = a; x <= b; x++) g.add(x); };
+  (cfg.known || []).forEach(j => juzPages(j).forEach(addPage));
+  (cfg.passages || []).forEach(x => { for (let v = x.a1; v <= x.a2; v++) g.add(MUSHAF.surahStart[x.s] + v); });
+  fullPagesLearned(ord().seq, stateFrom(records, addDays(todayStr(), 1)).learned).forEach(addPage);
+  Object.keys(learnedV).forEach(k => { const [su, a] = k.split(':').map(Number); g.add(MUSHAF.surahStart[su - 1] + a); });
+  const m = {};
+  [...g].sort((a, b) => a - b).forEach(x => { const su = surahOfGlobal(x); (m[su] = m[su] || []).push(x - MUSHAF.surahStart[su]); });
+  return m;
+}
+function rangesTxt(vs, n) {
+  if (vs.length === n) return 'toute la sourate';
+  const r = []; let a = vs[0], b = vs[0];
+  for (const v of vs.slice(1)) { if (v === b + 1) b = v; else { r.push([a, b]); a = b = v; } }
+  r.push([a, b]);
+  return (r.length === 1 && a === b ? 'verset ' : 'versets ') + r.map(([x, y]) => x === y ? x : `${x} à ${y}`).join(', ');
+}
+
+/* ---------- RÉVISER : la liste de mes sourates ---------- */
+const revDone = d => !!(revlog.day[d] && Object.keys(revlog.day[d]).length);
+function setSurahDone(d, su, on) {
+  const day = revlog.day[d] = revlog.day[d] || {}, t = day[su] = day[su] || {};
+  revlog.prev[d] = revlog.prev[d] || {};
+  if (on) { if (!(su in revlog.prev[d])) revlog.prev[d][su] = revlog.last[su] || null; t.all = true; revlog.last[su] = d; }
+  else { t.all = false; if (su in revlog.prev[d]) { if (revlog.prev[d][su]) revlog.last[su] = revlog.prev[d][su]; else delete revlog.last[su]; delete revlog.prev[d][su]; } }
+}
+function cleanDay(d) {
+  const day = revlog.day[d]; if (!day) return;
+  Object.keys(day).forEach(su => { const t = day[su]; if (!t.all && !(t.v && Object.values(t.v).some(Boolean))) delete day[su]; });
+  if (!Object.keys(day).length) delete revlog.day[d];
+}
 function renderRev() {
   const d = todayStr(); $('rev-date').textContent = fmt(d);
-  if (notStarted()) { $('rev-tasks').innerHTML = `<p class="muted">Ton programme commence le <b>${fmt(cfg.start)}</b>.</p>`; $('rev-msg').innerHTML = ''; $('rev-ring').innerHTML = ''; }
-  else {
-    const tasks = todayTasks(), done = (records[d] && records[d].done) || {};
-    const keys = ['s', 'm', 'f'].filter(k => tasks[k]), nb = keys.filter(k => done[k]).length;
-    if (tasks.end) $('rev-tasks').innerHTML = tasksHtml(tasks);
-    else if (!keys.length) $('rev-tasks').innerHTML = '<p class="rest">Rien à réviser pour l\'instant : apprends ta première portion, elle viendra ici dès demain.</p>';
-    else {
-      $('rev-tasks').innerHTML = tasksHtml(tasks, done, true, ['s', 'm', 'f']);
-      const pg = (records[d] && records[d].pg) || {};
-      const isOn = (k, p) => !!(done[k] || (pg[k] && pg[k][p]));
-      $('rev-tasks').querySelectorAll('.big-check').forEach(btn => {
-        const k = btn.dataset.k;
-        btn.insertAdjacentHTML('beforebegin', `<div class="verses">${tasks[k].pages.map(p => pageRow(p, isOn(k, p), `data-rk="${k}" data-p="${p}"`)).join('')}</div>`);
-        btn.querySelector('span').textContent = done[k] ? 'Fait, MachaAllah' : 'Tout est révisé';
-      });
-      $('rev-tasks').querySelectorAll('.prow').forEach(b => b.onclick = () => {
-        const k = b.dataset.rk, p = +b.dataset.p;
-        records[d] = records[d] || { tasks, done: {} };
-        const r = records[d]; r.pg = r.pg || {};
-        if (!r.pg[k]) { r.pg[k] = {}; tasks[k].pages.forEach(x => { r.pg[k][x] = !!r.done[k]; }); }
-        r.pg[k][p] = !r.pg[k][p];
-        r.done[k] = tasks[k].pages.every(x => r.pg[k][x]);
-        saveAll(); renderRev(); renderStreak(); lucide.createIcons();
-      });
-      bindChecks($('rev-tasks'), tasks, renderRev);
-    }
-    $('rev-ring').innerHTML = keys.length ? ring(nb / keys.length, `${nb}/${keys.length}`, '#b8892d') : '';
-    const pg = (records[d] && records[d].pg) || {}, allP = keys.reduce((a, k) => a + tasks[k].pages.length, 0);
-    const doneP = keys.reduce((a, k) => a + tasks[k].pages.filter(p => done[k] || (pg[k] && pg[k][p])).length, 0);
-    if (keys.length) dayBar('rev-daybar', doneP / allP, `encore ${allP - doneP} page${allP - doneP > 1 ? 's' : ''} à réviser`); else $('rev-daybar').innerHTML = '';
-    $('rev-msg').innerHTML = keys.length && nb === keys.length ? '<p class="bravo">MachaAllah, tes révisions sont faites !</p>' : '';
+  const K = knownAyahs(), list = Object.keys(K).map(Number).sort((a, b) => a - b), today = revlog.day[d] || {};
+  if (!list.length) {
+    $('rev-tasks').innerHTML = '<p class="rest">Ajoute les sourates que tu connais (la roue en haut) : elles apparaîtront ici.</p>';
+    $('rev-daybar').innerHTML = $('rev-msg').innerHTML = ''; renderClass(); return;
   }
-  renderClass(); renderCycle(); renderFresh();
-}
-function renderCycle() {
-  const o = ord(), st = stateFrom(records, addDays(todayStr(), 1));
-  const pool = oldKnown(o, cfg, todayStr()).length + fullPagesLearned(o.seq, st.learned).length;
-  if (!pool) { $('cycle-bar').style.width = '0%'; $('cycle-txt').textContent = 'Pas encore de pages apprises.'; return; }
-  const tours = Math.floor(st.mpos / pool), inTour = st.mpos % pool;
-  $('cycle-bar').style.width = Math.max(1, inTour / pool * 100) + '%';
-  $('cycle-txt').innerHTML = `<b>${inTour}</b> pages revues sur <b>${pool}</b> dans ce tour${tours ? ` · <b>${plural(tours, 'tour')}</b> complet${tours > 1 ? 's' : ''}` : ''}`;
-}
-function lastRevisions() {
-  // pour chaque page : date de la dernière révision (ou du jour où elle a été apprise)
-  const last = {};
-  Object.keys(records).sort().forEach(d => {
-    const r = records[d];
-    ['n', 's', 'm', 'f'].forEach(k => { if (r.tasks[k] && r.done[k]) r.tasks[k].pages.forEach(p => { last[p] = d; }); });
+  // tour de révision : toutes mes sourates une fois, puis on recommence
+  const T = revlog.tour, inTour = su => revlog.last[su] && revlog.last[su] >= T.start;
+  if (T.done && d > T.done) { T.start = d; T.done = null; T.n = (T.n || 0) + 1; }
+  if (!T.done && list.every(inTour)) T.done = d;
+  localStorage.setItem('revlog', JSON.stringify(revlog));
+  const totA = list.reduce((a, su) => a + K[su].length, 0);
+  const doneA = list.reduce((a, su) => a + (inTour(su) ? K[su].length : K[su].filter(v => today[su] && today[su].v && today[su].v[v]).length), 0);
+  const rest = list.filter(su => !inTour(su)).length, pct = Math.round(doneA / totA * 100);
+  $('rev-daybar').innerHTML = `<div class="db-top"><b>Mon tour de révision : ${pct} %</b><span>${rest ? `encore ${plural(rest, 'sourate')} à réviser` : 'tour terminé, MachaAllah'}</span></div>
+    <div class="bar"><div class="bar-in" style="width:${Math.max(2, pct)}%"></div></div>
+    <p class="db-sub">${list.length - rest} / ${list.length} sourates révisées dans ce tour${T.n ? ` · ${plural(T.n, 'tour')} complet${T.n > 1 ? 's' : ''}` : ''}</p>`;
+  $('rev-tasks').innerHTML = '<div class="slist">' + list.map(su => {
+    const vs = K[su], t = today[su] || {}, on = !!t.all, nv = vs.filter(v => t.v && t.v[v]).length;
+    const l = revlog.last[su], age = l ? diffDays(l, d) : Infinity, cls = age <= 7 ? 'ok' : age <= 30 ? 'mid' : 'old';
+    const ageTxt = age === 0 ? "révisée aujourd'hui" : age === Infinity ? 'pas encore révisée' : `il y a ${plural(age, 'jour')}`;
+    return `<div class="srow ${on ? 'on' : ''} ${openS === su ? 'open' : ''}">
+      <button class="s-check" data-s="${su}" aria-label="Sourate révisée"><i data-lucide="${on ? 'square-check-big' : 'square'}"></i></button>
+      <button class="s-main" data-s="${su}"><span class="s-name"><b>${su + 1}. ${esc(MUSHAF.surahs[su][0])}</b><span class="ar">${MUSHAF.surahs[su][1]}</span></span>
+        <small>${rangesTxt(vs, ayahCount(su))}${nv && !on ? ` · <b>${nv} / ${vs.length}</b> versets cochés` : ''}</small>
+        <span class="age ${cls}">${ageTxt}</span></button>
+      <i class="s-chev" data-lucide="chevron-down"></i>
+      ${openS === su ? `<div class="vgrid">${vs.map(v => `<button class="vb ${on || (t.v && t.v[v]) ? 'on' : ''}" data-s="${su}" data-v="${v}">${v}</button>`).join('')}</div>` : ''}
+    </div>`;
+  }).join('') + '</div>';
+  const after = () => { cleanDay(d); saveAll(); renderRev(); renderStreak(); lucide.createIcons(); };
+  $('rev-tasks').querySelectorAll('.s-check').forEach(b => b.onclick = () => {
+    const su = +b.dataset.s, t = (revlog.day[d] || {})[su] || {};
+    setSurahDone(d, su, !t.all); if (!t.all && revlog.day[d][su]) revlog.day[d][su].v = {};
+    if (navigator.vibrate && !t.all) navigator.vibrate(40);
+    after();
   });
-  return last;
+  $('rev-tasks').querySelectorAll('.s-main').forEach(b => b.onclick = () => { const su = +b.dataset.s; openS = openS === su ? null : su; renderRev(); lucide.createIcons(); });
+  $('rev-tasks').querySelectorAll('.vb').forEach(b => b.onclick = () => {
+    const su = +b.dataset.s, v = +b.dataset.v, vs = K[su];
+    const day = revlog.day[d] = revlog.day[d] || {}, t = day[su] = day[su] || {};
+    t.v = t.v || {};
+    if (t.all) { vs.forEach(x => { t.v[x] = true; }); setSurahDone(d, su, false); }
+    t.v[v] = !t.v[v];
+    if (vs.every(x => t.v[x])) { setSurahDone(d, su, true); if (navigator.vibrate) navigator.vibrate(40); }
+    after();
+  });
+  const nbToday = Object.values(revlog.day[d] || {}).filter(t => t.all).length;
+  $('rev-msg').innerHTML = nbToday ? `<p class="bravo">MachaAllah, ${plural(nbToday, 'sourate')} révisée${nbToday > 1 ? 's' : ''} aujourd'hui !</p>` : '';
+  renderClass();
 }
-function renderFresh() {
-  const o = ord(), st = stateFrom(records, addDays(todayStr(), 1)), t = todayStr();
-  const known = new Set([...o.known, ...o.consol, ...fullPagesLearned(o.seq, st.learned)]), last = lastRevisions();
-  $('fresh').innerHTML = [...Array(30)].map((_, i) => {
-    const j = i + 1, ps = juzPages(j).filter(p => known.has(p));
-    if (!ps.length) return `<div class="fj none"><b>${j}</b><small>—</small></div>`;
-    const age = Math.max(...ps.map(p => last[p] ? diffDays(last[p], t) : Infinity));
-    const cls = age <= 7 ? 'ok' : age <= 30 ? 'mid' : 'old';
-    const txt = age === Infinity ? 'à revoir' : age === 0 ? "aujourd'hui" : `il y a ${age} j`;
-    return `<div class="fj ${cls}" title="Juz ${j} : ${ps.length} pages sues"><b>${j}</b><small>${txt}</small></div>`;
-  }).join('');
+// Apprentissage : la sourate en cours + tout ce que je sais déjà, coché
+function renderLearned() {
+  const K = knownAyahs(), list = Object.keys(K).map(Number).sort((a, b) => a - b);
+  const t = todayTasks(), nx = t && t.n ? t.n : (Object.entries(sim().days).find(([x, y]) => x > todayStr() && y.n) || [])[1];
+  let cur = null;
+  if (nx) cur = surahsOfPage(nx.parts[0].p).find(su => !K[su] || K[su].length < ayahCount(su));
+  let h = '';
+  if (cur != null) {
+    const n = ayahCount(cur), k = (K[cur] || []).length, pct = Math.floor(k / n * 100);
+    h += `<div class="cur-s"><p><span class="muted small">En cours</span><br><b>${esc(MUSHAF.surahs[cur][0])}</b> <span class="ar">${MUSHAF.surahs[cur][1]}</span></p>
+      <div class="bar"><div class="bar-in" style="width:${Math.max(2, pct)}%"></div></div>
+      <p class="bar-txt"><b>${k}</b> versets sur ${n} · <b>${pct} %</b></p></div>`;
+  }
+  const full = list.filter(su => K[su].length === ayahCount(su)).length, nbV = list.reduce((a, su) => a + K[su].length, 0);
+  h += `<p class="muted small">${plural(full, 'sourate')} entière${full > 1 ? 's' : ''} · ${nbV} versets en tout</p><div class="chips-s">` +
+    list.map(su => { const f = K[su].length === ayahCount(su);
+      return `<span class="chip-s ${f ? 'full' : 'part'}"><i data-lucide="square-check-big"></i>${esc(MUSHAF.surahs[su][0])}${f ? '' : `<small>${rangesTxt(K[su], ayahCount(su)).replace('versets ', '')}</small>`}</span>`; }).join('') + '</div>';
+  $('learned').innerHTML = h;
 }
 function ring(f, label, color = '#1f5f4a') {
   const r = 26, c = 2 * Math.PI * r;
@@ -421,12 +466,12 @@ function dayInfo(d) {
   if (d < cfg.start) return null;
   if (d < t) {
     const r = records[d];
-    if (!r) return { cls: 'miss', tasks: null };
-    return { cls: isComplete(r.tasks, r.done) ? 'done' : 'part', tasks: r.tasks, done: r.done };
+    if (!r && !revDone(d)) return { cls: 'miss', tasks: null };
+    return { cls: dayComplete(d) ? 'done' : 'part', tasks: r ? r.tasks : {}, done: r ? r.done : {} };
   }
   const tasks = sim().days[d]; if (!tasks || tasks.end) return d === sim().end ? { cls: 'fin', tasks } : null;
   const r = records[d];
-  return { cls: (r && isComplete(r.tasks, r.done) ? 'done ' : '') + (d === t ? 'today' : 'future'), tasks, done: r && r.done };
+  return { cls: (dayComplete(d) ? 'done ' : '') + (d === t ? 'today' : 'future'), tasks, done: r && r.done };
 }
 function renderCal() {
   if (!calMonth) { const d = parse(todayStr()); calMonth = new Date(d.getFullYear(), d.getMonth(), 1, 12); }
@@ -436,9 +481,9 @@ function renderCal() {
   let h = ''; for (let i = 0; i < lead; i++) h += '<span></span>';
   for (let k = 1; k <= nDays; k++) {
     const d = ymd(new Date(first.getFullYear(), first.getMonth(), k, 12)), info = dayInfo(d);
-    const type = info && info.tasks ? (info.tasks.n ? 'learn' : 'rev') : '';
+    const type = (info && info.tasks && info.tasks.n ? '<i class="dot learn"></i>' : '') + (revDone(d) ? '<i class="dot rev"></i>' : '');
     const rd = reading.log[d] && reading.log[d].length;
-    h += `<button class="cd ${info ? info.cls : (d === todayStr() ? 'today' : 'off')} ${d === selDate ? 'sel' : ''}" data-d="${d}">${k}<span class="dots">${type ? `<i class="dot ${type}"></i>` : ''}${rd ? '<i class="dot read"></i>' : ''}${isClassDay(d) && cfg && d >= cfg.start ? '<i class="dot cls"></i>' : ''}</span></button>`;
+    h += `<button class="cd ${info ? info.cls : (d === todayStr() ? 'today' : 'off')} ${d === selDate ? 'sel' : ''}" data-d="${d}">${k}<span class="dots">${type}${rd ? '<i class="dot read"></i>' : ''}${isClassDay(d) && cfg && d >= cfg.start ? '<i class="dot cls"></i>' : ''}</span></button>`;
   }
   $('cal').innerHTML = h;
   $('cal').querySelectorAll('.cd').forEach(b => b.onclick = () => { selDate = b.dataset.d; renderCal(); });
@@ -451,7 +496,12 @@ function renderDetail(d) {
   if (cfg) {
     if (!info) h += `<p class="muted">${d < cfg.start ? 'Avant le début de ton programme de hifz.' : 'Après la fin de ton programme de hifz.'}</p>`;
     else if (info.cls === 'miss') h += '<p class="muted">Hifz pas fait. Pas de souci : le programme a continué le jour suivant.</p>';
-    else { if (d > todayStr()) h += '<p class="muted small">Prévu, si tu suis le programme chaque jour.</p>'; h += tasksHtml(info.tasks, info.done, false); }
+    else {
+      if (d > todayStr()) h += '<p class="muted small">Prévu, si tu suis le programme chaque jour.</p>';
+      h += tasksHtml(info.tasks, info.done, false, ['n', 'f']);
+      const rv = Object.keys(revlog.day[d] || {}).filter(su => revlog.day[d][su].all).map(su => MUSHAF.surahs[su][0]);
+      if (rv.length) h += `<div class="task k-s ok"><span class="t-ic"><i data-lucide="repeat"></i></span><div class="t-body"><b>Révision</b><p>${esc(rv.join(', '))}<small>${plural(rv.length, 'sourate')} révisée${rv.length > 1 ? 's' : ''}</small></p></div></div>`;
+    }
   }
   if (isClassDay(d) && d >= cfg.start) h += classHtml(d, false).replace("À réciter à ta prof aujourd'hui", d < todayStr() ? (classes[d] ? 'Récité à ta prof' : 'Pas coché') : 'À réciter à ta prof');
   const rd = reading.log[d];

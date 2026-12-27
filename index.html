@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <header class="top">
@@ -49,6 +49,10 @@
       <p class="frise-legend"><span><i class="fl-done"></i>appris</span><span><i class="fl-part"></i>en cours</span><span><i class="fl-todo"></i>à apprendre</span></p>
       <div class="stats" id="stats"></div>
     </section>
+    <section class="card">
+      <h3>Ce que j'ai appris</h3>
+      <div id="learned"></div>
+    </section>
     <details class="card tips">
       <summary><i data-lucide="lightbulb"></i> Comment bien apprendre ma portion</summary>
       <ol>
@@ -73,22 +77,12 @@
   <section class="card need-cfg hidden"><h3>Crée ton programme</h3><p>Tes révisions sont calculées à partir de ton programme d'apprentissage et des juz que tu connais déjà.</p><button class="big go-set">Créer mon programme</button></section>
   <div class="has-cfg">
     <section class="card hero">
-      <div class="hero-row"><div><p class="muted cap" id="rev-date"></p><h2>Réviser aujourd'hui</h2></div><div class="ring" id="rev-ring"></div></div>
+      <p class="muted cap" id="rev-date"></p><h2>Mes sourates à réviser</h2>
       <div id="rev-class"></div>
+      <div id="rev-daybar" class="daybar dtop"></div>
+      <p class="hint">Coche une sourate quand tu l'as révisée. Touche son nom pour cocher verset par verset.</p>
       <div id="rev-tasks"></div>
       <div id="rev-msg"></div>
-      <div id="rev-daybar" class="daybar"></div>
-    </section>
-    <section class="card">
-      <h3>Mon tour de révision</h3>
-      <p class="muted small">La révision ancienne passe sur tout ce que tu sais, puis recommence.</p>
-      <div class="bar"><div class="bar-in rev" id="cycle-bar"></div></div>
-      <p class="bar-txt" id="cycle-txt"></p>
-    </section>
-    <section class="card">
-      <h3>Mes 30 juz : quand les ai-je révisés ?</h3>
-      <div class="juz-fresh" id="fresh"></div>
-      <p class="frise-legend"><span><i class="f-ok"></i>cette semaine</span><span><i class="f-mid"></i>ce mois-ci</span><span><i class="f-old"></i>plus d'un mois</span><span><i class="f-none"></i>pas encore appris</span></p>
     </section>
     <details class="card tips">
       <summary><i data-lucide="lightbulb"></i> Bien réviser</summary>
@@ -97,7 +91,7 @@
         <li><b>Récite sans regarder</b>, puis vérifie dans le mushaf. Note les mots où tu bloques.</li>
         <li><b>Récite dans tes prières</b> (surtout la nuit) ce que tu révises.</li>
         <li><b>Récite à quelqu'un</b> une fois par semaine : une sœur, ton mari, une enseignante.</li>
-        <li><b>Un juz rouge</b> dans le tableau : révise-le en priorité cette semaine.</li>
+        <li><b>Une sourate en rouge</b> (plus d'un mois sans révision) : révise-la en priorité.</li>
       </ol>
     </details>
   </div>
@@ -242,6 +236,6 @@
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <script src="data.js?v=6"></script>
 <script src="plan.js?v=6"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
