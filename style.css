@@ -337,3 +337,5 @@ body{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .chip-s.full{background:#e3f1e8;color:#2e7a52}
 .chip-s.part{background:#fbefd2;color:#9a6c12}
 .chip-s small{font-weight:400;opacity:.9}
+.s-chev{width:44px;height:44px;border:1.5px solid var(--line);border-radius:50%;background:#fff;display:grid;place-items:center;padding:0;color:var(--c-s);transition:transform .2s}
+.s-chev svg{width:22px;height:22px}

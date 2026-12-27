@@ -340,7 +340,7 @@ function renderRev() {
       <button class="s-main" data-s="${su}"><span class="s-name"><b>${su + 1}. ${esc(MUSHAF.surahs[su][0])}</b><span class="ar">${MUSHAF.surahs[su][1]}</span></span>
         <small>${rangesTxt(vs, ayahCount(su))}${nv && !on ? ` · <b>${nv} / ${vs.length}</b> versets cochés` : ''}</small>
         <span class="age ${cls}">${ageTxt}</span></button>
-      <i class="s-chev" data-lucide="chevron-down"></i>
+      <button class="s-chev s-main" data-s="${su}" aria-label="Voir les versets"><i data-lucide="chevron-down"></i></button>
       ${openS === su ? `<div class="vgrid">${vs.map(v => `<button class="vb ${on || (t.v && t.v[v]) ? 'on' : ''}" data-s="${su}" data-v="${v}">${v}</button>`).join('')}</div>` : ''}
     </div>`;
   }).join('') + '</div>';
