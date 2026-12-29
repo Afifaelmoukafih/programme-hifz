@@ -339,3 +339,12 @@ body{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .chip-s small{font-weight:400;opacity:.9}
 .s-chev{width:44px;height:44px;border:1.5px solid var(--line);border-radius:50%;background:#fff;display:grid;place-items:center;padding:0;color:var(--c-s);transition:transform .2s}
 .s-chev svg{width:22px;height:22px}
+
+/* --- v10 : reprendre la lecture à une page --- */
+.read-from{background:#f4ecf7;border-radius:12px;padding:10px 12px;margin:8px 0 4px}
+.read-from p{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:14px}
+.read-from p svg{width:16px;height:16px;color:var(--c-r)}
+.rf-row{display:flex;align-items:center;gap:8px}
+.rf-row label{font-size:13px;color:var(--muted);flex:1}
+.rf-row input{width:84px;height:40px;border:1.5px solid #e2cfe9;border-radius:10px;text-align:center;font-size:16px}
+.rf-row .small-btn{height:40px;padding:0 16px;margin:0}

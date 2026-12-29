@@ -418,6 +418,17 @@ function renderRead() {
     $('read-msg').innerHTML = nb === pages.length ? `<p class="bravo">MachaAllah, ta lecture du jour est faite !</p><button class="small-btn wide" id="read-more">Lire encore ${reading.perDay} pages</button>` : '';
     const more = $('read-more'); if (more) more.onclick = () => { reading.day.pages.push(...nextUnread(reading.perDay, reading.day.pages)); saveAll(); renderRead(); };
   }
+  // reprendre sa lecture à n'importe quelle page (sans faire défiler depuis la page 1)
+  const first = pages.find(p => !set.has(p)) || pages[0] || 1;
+  $('read-from').innerHTML = `<p><i data-lucide="bookmark"></i><span>Ta lecture du jour commence à la <b>page ${pages[0] || first}</b></span></p>
+    <div class="rf-row"><label for="rf-in">Je reprends à la page</label><input id="rf-in" type="number" inputmode="numeric" min="1" max="604" placeholder="ex. 325"><button class="small-btn" id="rf-ok">OK</button></div>`;
+  $('rf-ok').onclick = () => {
+    const n = Math.round(+$('rf-in').value);
+    if (!(n >= 1 && n <= TOTAL_PAGES)) { $('rf-in').focus(); return; }
+    // les pages d'avant comptent comme lues dans cette khatma
+    reading.read = [...Array(n - 1)].map((_, i) => i + 1);
+    reading.day = null; saveAll(); renderRead();
+  };
   $('read-ring').innerHTML = ring(pages.length ? nb / pages.length : 1, `${nb}/${pages.length}`, '#8a4f9e');
   if (pages.length) dayBar('read-daybar', nb / pages.length, `encore ${pages.length - nb} page${pages.length - nb > 1 ? 's' : ''} à lire`); else $('read-daybar').innerHTML = '';
   const done = reading.read.length, pct = Math.floor(done / TOTAL_PAGES * 1000) / 10;
